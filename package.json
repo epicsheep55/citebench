@@ -1,0 +1,15 @@
+{
+  "name": "citebench",
+  "version": "1.0.0",
+  "description": "A local evidence and regression harness for retrieval-based support assistants",
+  "private": true,
+  "type": "module",
+  "engines": {"node": ">=22"},
+  "scripts": {
+    "start": "node scripts/serve.mjs",
+    "test": "node --test",
+    "eval": "node scripts/eval.mjs",
+    "gate": "node scripts/eval.mjs --candidate indexed --gate",
+    "record": "node scripts/record.mjs"
+  }
+}
