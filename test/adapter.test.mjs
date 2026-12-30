@@ -6,6 +6,17 @@ import { evaluate } from '../src/evaluate.mjs';
 const reply = content => Response.json({done:true, message:{content}});
 const refuse = JSON.stringify({id:'Q99', mode:'abstain', citations:[], text:''});
 
+test('stop on the first invalid object before reporting progress or requesting more predictions', async () => {
+  for (const invalid of [[], {}, {mode:'answer',text:'',citations:['A','B']}, {mode:'abstain',text:0,citations:[]}]) {
+    let calls = 0;
+    await assert.rejects(collect('example', {
+      send:async () => { calls++; return reply(JSON.stringify(invalid)); },
+      onProgress:() => assert.fail('invalid output was counted as progress'),
+    }), /Q01/);
+    assert.equal(calls, 1);
+  }
+});
+
 test('fixed loopback transport sends evidence without reference labels', async () => {
   let n = 0;
   const batch = await collect('example:8b', {send: async (url,options) => {

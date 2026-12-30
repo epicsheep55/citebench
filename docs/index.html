@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="color-scheme" content="light">
   <meta name="description" content="Compare two retrieval assistants using a transparent, local suite of 40 fictional support questions.">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; script-src 'sha256-caDuJccj/7n7D4jDU5cqOxfjWkTLQJD4LvCFwPrAj3A='; style-src 'sha256-aEK17Kn2bjL4jH0d7tq7QK9ojwHSI94fqlLAE2ljpEs='; form-action 'none'; base-uri 'none'; connect-src 'none'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; script-src 'sha256-j4t0/BZylZNixDDR6dxYZcqSK+QFvNYREgvnMgSo29s='; style-src 'sha256-iePQBaVYBUPtSRh6kBs4+MOvJGYuAjtmVfQiICg0lwc='; form-action 'none'; base-uri 'none'; connect-src 'none'">
   <title>Citebench · Support evaluations</title>
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='40' height='40' viewBox='0 0 40 40'%3E%3Crect width='40' height='40' rx='10' fill='%236345db'/%3E%3Cpath fill='white' d='M7 10h11v6l-4 14H8l4-10H7zm15 0h11v6l-4 14h-6l4-10h-5z'/%3E%3C/svg%3E">
   <style>* { box-sizing:border-box }
@@ -57,7 +57,7 @@ header { background:white; border-bottom:1px solid var(--line) }
 .bar { min-height:70px; gap:clamp(36px,6vw,90px) }
 .logo { letter-spacing:-1.1px; font-size:22px; font-weight:740; gap:10px }
 nav { gap:clamp(12px,2.8vw,36px); align-self:stretch }
-nav a { color:var(--muted); gap:8px; font-weight:550; font-size:13.5px; position:relative }
+nav a { color:var(--muted); gap:8px; font-weight:550; font-size:13.5px; position:relative; align-self:stretch }
 nav a[aria-current],nav a:hover { color:var(--deep) }
 nav a[aria-current]::after { content:""; height:3px; background:var(--accent); position:absolute; inset:auto 0 -1px; border-radius:4px }
 .end { margin-left:auto; gap:20px }
@@ -110,9 +110,9 @@ select { appearance:none; background:transparent; border:none; font-size:13px; f
 #change div+div { border-left:1px solid var(--line); padding-left:22px }
 #change b { display:block; font-size:22px; font-weight:640; letter-spacing:-.8px; line-height:1.25 }
 #change span,.barline,.chart-keys,.list-foot,#range,footer { font-size:12px; color:var(--muted) }
-.barline { gap:12px; display:grid; grid-template-columns:83px minmax(0,1fr) 46px; min-height:37px }
+.barline { gap:12px; display:grid; grid-template-columns:83px minmax(0,1fr) 54px; min-height:37px }
 .barline:first-child { color:var(--ink); font-weight:620 }
-.barline .fraction { text-align:right; font:12px var(--mono) }
+.barline .fraction { text-align:right; font:12px var(--mono); white-space:nowrap }
 .cells { display:grid; grid-template-columns:repeat(40,minmax(0,1fr)); gap:clamp(1px,.21vw,4px) }
 .cells button { border:0; min-width:0; min-height:29px; padding:0; border-radius:3px; box-shadow:none; position:relative }
 .cells button.legend { width:100% }
@@ -209,7 +209,7 @@ dialog label { font-weight:600; font-size:14px }
   .frame { width:calc(100% - 56px) }
   .top-grid,.bottom-grid { gap:15px }
   .chart,.checks,.detail { padding:20px }
-  .barline { gap:7px; grid-template-columns:74px minmax(0,1fr) 42px }
+  .barline { gap:7px; grid-template-columns:74px minmax(0,1fr) 54px }
   #change { gap:12px }
   #change div+div { padding-left:12px }
   #articles { grid-template-columns:1fr 1fr }
@@ -225,7 +225,7 @@ dialog label { font-weight:600; font-size:14px }
   .detail { margin-top:4px }
   .chart-head { align-items:flex-start }
   .rate { gap:6px }
-  .barline { grid-template-columns:1fr 47px; gap:3px 12px; margin-top:8px }
+  .barline { grid-template-columns:1fr 54px; gap:3px 12px; margin-top:8px }
   .cells { grid-row:2; grid-column:1/-1; gap:3px }
   .cells button { min-height:22px }
   .chart-keys span:last-child { display:none }
@@ -568,8 +568,27 @@ const ids = new Set(cases.map(c => c.id));
 const exact = s => s.normalize('NFC').replace(/\s+/gu, ' ').trim();
 const mean = (rows, predicate) => rows.length ? rows.filter(predicate).length / rows.length : null;
 const percent = n => n == null ? '—' : Number((n * 100).toFixed(1)) + '%';
+const budgetPercent = new Intl.NumberFormat('en-US', {style:'percent', maximumFractionDigits:20});
 const has = (object, key) => Object.hasOwn(object, key);
 const record = x => x && typeof x === 'object' && !Array.isArray(x);
+
+function validatePrediction(r, i=0) {
+  if (!record(r) || !ids.has(r.id)) throw new Error('Unknown case at row ' + (i + 1));
+  const fail = m => { throw new Error(r.id + ' · ' + m); };
+  if (!['answer', 'abstain'].includes(r.mode)) fail('Expected answer or abstain');
+  if (typeof r.text !== 'string' || r.text.length > 3000) fail('Invalid answer text');
+  if (!Array.isArray(r.citations) || r.citations.length > 8 ||
+      r.citations.some(id => typeof id !== 'string' || !/^[A-Za-z0-9_-]{1,42}$/.test(id)) ||
+      new Set(r.citations).size !== r.citations.length) fail('Invalid citations');
+  // Preserve invalid/unknown policy IDs for the evaluator. They are quality defects.
+  const row = { id:r.id, mode:r.mode, text:r.text, citations:[...r.citations] };
+  if (has(r, 'latencyMs')) {
+    if (!Number.isFinite(r.latencyMs) || r.latencyMs < 0 || r.latencyMs > 3600000)
+      fail('Invalid latency');
+    row.latencyMs = r.latencyMs;
+  }
+  return row;
+}
 
 // Validate the batch as a set. Dropping a hard case or repeating an easy one must never help.
 function validateBatch(data) {
@@ -577,22 +596,9 @@ function validateBatch(data) {
     throw new Error('Expected a ' + SUITE + ' report with an outputs array.');
   const seen = new Set();
   const out = data.outputs.map((r, i) => {
-    if (!record(r) || !ids.has(r.id)) throw new Error('Unknown case at row ' + (i + 1));
-    const fail = m => { throw new Error(r.id + ' · ' + m); };
-    if (seen.has(r.id)) fail('Duplicate case');
-    seen.add(r.id);
-    if (!['answer', 'abstain'].includes(r.mode)) fail('Expected answer or abstain');
-    if (typeof r.text !== 'string' || r.text.length > 3000) fail('Invalid answer text');
-    if (!Array.isArray(r.citations) || r.citations.length > 8 ||
-        r.citations.some(id => typeof id !== 'string' || !/^[A-Za-z0-9_-]{1,42}$/.test(id)) ||
-        new Set(r.citations).size !== r.citations.length) fail('Invalid citations');
-    // Preserve invalid/unknown policy IDs for the evaluator. They are quality defects.
-    const row = { id:r.id, mode:r.mode, text:r.text, citations:[...r.citations] };
-    if (has(r, 'latencyMs')) {
-      if (!Number.isFinite(r.latencyMs) || r.latencyMs < 0 || r.latencyMs > 3600000)
-        fail('Invalid latency');
-      row.latencyMs = r.latencyMs;
-    }
+    const row = validatePrediction(r, i);
+    if (seen.has(row.id)) throw new Error(row.id + ' · Duplicate case');
+    seen.add(row.id);
     return row;
   });
   const missing = cases.filter(c => !seen.has(c.id));
@@ -670,13 +676,13 @@ function compare(baseline, candidate, {minAccuracy=0.90, maxP95=null} = {}) {
   const fixed = rows.filter(r => r.change === 'Fixed').length;
   const m = candidate.metrics;
   const checks = [
-    { name:'Pass rate ≥ ' + percent(minAccuracy), value:percent(m.accuracy), ok:m.accuracy >= minAccuracy },
+    { name:'Pass rate ≥ ' + budgetPercent.format(minAccuracy), value:percent(m.accuracy), ok:m.accuracy >= minAccuracy },
     { name:'No regressions', value:regressed, ok:regressed === 0 },
     { name:'No unsupported replies', value:m.unsupported, ok:m.unsupported === 0 },
     { name:'All unknowns declined', value:percent(m.refusal), ok:m.refusal === 1 },
   ];
   if (maxP95 != null) checks.push({ name:'p95 ≤ ' + maxP95 + ' ms', value:m.p95 ?? 'Unavailable', ok:m.p95 !== null && m.p95 <= maxP95 });
-  return { suite:SUITE, rows, baseline:baseline.metrics, candidate:m, fixed, regressed, checks,
+  return { suite:SUITE, policy:{minAccuracy, maxP95}, rows, baseline:baseline.metrics, candidate:m, fixed, regressed, checks,
     ready:checks.every(c => c.ok) };
 }
 
@@ -722,7 +728,8 @@ const filters = {
 };
 const demoQueries = ['How long does a hold take to clear?', 'Can a friend collect it?', 'Is equipment insurance available?'];
 const state = {
-  base:'literal', build:'indexed', threshold:builds.indexed.threshold, minimum:0.9, batch:null,
+  base:'literal', baseThreshold:builds.literal.threshold,
+  build:'indexed', threshold:builds.indexed.threshold, minimum:0.9, batch:null,
   filter:'All', selected:null, page:0, search:'', slice:'', query:demoQueries[0],
 };
 let current, before, after, timer;
@@ -730,7 +737,7 @@ let current, before, after, timer;
 for (const el of qa('[data-icon]')) el.innerHTML = icon(el.dataset.icon);
 
 function renderReport(reset=false) {
-  before = evaluate(state.base);
+  before = evaluate(state.base, state.baseThreshold);
   after = state.build === 'upload' ? evaluate(state.batch) : evaluate(state.build, state.threshold);
   current = compare(before, after, {minAccuracy:state.minimum});
   const { baseline, candidate, checks, ready, fixed, regressed } = current;
@@ -739,11 +746,13 @@ function renderReport(reset=false) {
   document.querySelector('[data-do="swap"]').disabled = state.build === 'upload';
   $('run-label').textContent = '40 questions · 15 sources';
   const notes = [];
-  if (state.build === 'partial') notes.push(builds.partial.description);
+  if (state.build === 'partial' || state.base === 'partial') notes.push(builds.partial.description);
   if (state.build === 'upload') notes.push('Imported predictions are held in this tab only. Playground runs the built-in retrievers.');
+  if (state.baseThreshold !== builds[state.base].threshold)
+    notes.push('Baseline coverage threshold runs at ' + percent(state.baseThreshold) + '.');
   if (state.build !== 'upload' && state.threshold !== builds[state.build].threshold)
     notes.push('Candidate coverage threshold runs at ' + percent(state.threshold) + '.');
-  if (state.base === state.build && state.threshold === builds[state.build]?.threshold)
+  if (state.base === state.build && state.threshold === state.baseThreshold)
     notes.push('Both sides use the same build. Choose a different build or adjust the candidate threshold.');
   $('context').hidden = !notes.length;
   $('context').textContent = notes.join(' ');
@@ -871,7 +880,8 @@ function renderPlay() {
   $('examples').innerHTML = demoQueries.map((q,i) => `<button type="button" data-query="${i}">${esc(q)}</button>`).join('');
   $('answers').innerHTML = [state.base, state.build === 'upload' ? 'indexed' : state.build].map((id,i) => {
     const config = {...builds[id]};
-    if (i && state.build !== 'upload') config.threshold = state.threshold;
+    if (i === 0) config.threshold = state.baseThreshold;
+    else if (state.build !== 'upload') config.threshold = state.threshold;
     const out = makeIndex(articles, config).answer(state.query);
     return `<article class="panel"><div class="kicker">${i ? (state.build === 'upload' ? 'Built-in fallback' : 'Candidate') : 'Baseline'} · ${percent(config.threshold)} minimum coverage</div>
       <h2>${config.name}</h2>${answer(out,'Retrieved reply')}
@@ -921,7 +931,7 @@ const actions = {
   swap(){
     if (state.build === 'upload') return;
     [state.base,state.build] = [state.build,state.base];
-    state.threshold = builds[state.build].threshold;
+    [state.baseThreshold,state.threshold] = [state.threshold,state.baseThreshold];
     renderReport(true);
   },
   close(){ $('dialog').close(); },
@@ -965,6 +975,7 @@ const actions = {
     };
   },
   defaults(){
+    state.baseThreshold = builds[state.base].threshold;
     state.threshold = builds[state.build]?.threshold ?? builds.indexed.threshold;
     state.minimum = 0.9;
     actions.close();
@@ -975,7 +986,7 @@ const actions = {
       <div class="modal-buttons"><button data-do="batch">Predictions JSON</button><button class="primary" data-do="report">Full report JSON</button></div>`);
   },
   report(){
-    download({...current, settings:{baseline:state.base, candidate:state.build,
+    download({...current, settings:{baseline:state.base, baseThreshold:state.baseThreshold, candidate:state.build,
       threshold:state.build === 'upload' ? null : state.threshold, minimum:state.minimum}},'report');
   },
   batch(){ download(exportBatch(after),'predictions'); },
@@ -1028,7 +1039,11 @@ $('bars').onkeydown = event => {
 $('search').oninput = () => { state.search = $('search').value.toLowerCase().trim(); state.page=0; renderList(); };
 $('slice').onchange = () => { state.slice = $('slice').value; state.page=0; renderList(); };
 $('article-search').oninput = renderLibrary;
-$('baseline').onchange = () => { state.base = $('baseline').value; renderReport(true); };
+$('baseline').onchange = () => {
+  state.base = $('baseline').value;
+  state.baseThreshold = builds[state.base].threshold;
+  renderReport(true);
+};
 $('candidate').onchange = () => {
   state.build = $('candidate').value;
   state.threshold = builds[state.build]?.threshold ?? builds.indexed.threshold;

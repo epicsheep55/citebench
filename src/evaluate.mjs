@@ -6,8 +6,27 @@ const ids = new Set(cases.map(c => c.id));
 const exact = s => s.normalize('NFC').replace(/\s+/gu, ' ').trim();
 const mean = (rows, predicate) => rows.length ? rows.filter(predicate).length / rows.length : null;
 export const percent = n => n == null ? '—' : Number((n * 100).toFixed(1)) + '%';
+const budgetPercent = new Intl.NumberFormat('en-US', {style:'percent', maximumFractionDigits:20});
 const has = (object, key) => Object.hasOwn(object, key);
 const record = x => x && typeof x === 'object' && !Array.isArray(x);
+
+export function validatePrediction(r, i=0) {
+  if (!record(r) || !ids.has(r.id)) throw new Error('Unknown case at row ' + (i + 1));
+  const fail = m => { throw new Error(r.id + ' · ' + m); };
+  if (!['answer', 'abstain'].includes(r.mode)) fail('Expected answer or abstain');
+  if (typeof r.text !== 'string' || r.text.length > 3000) fail('Invalid answer text');
+  if (!Array.isArray(r.citations) || r.citations.length > 8 ||
+      r.citations.some(id => typeof id !== 'string' || !/^[A-Za-z0-9_-]{1,42}$/.test(id)) ||
+      new Set(r.citations).size !== r.citations.length) fail('Invalid citations');
+  // Preserve invalid/unknown policy IDs for the evaluator. They are quality defects.
+  const row = { id:r.id, mode:r.mode, text:r.text, citations:[...r.citations] };
+  if (has(r, 'latencyMs')) {
+    if (!Number.isFinite(r.latencyMs) || r.latencyMs < 0 || r.latencyMs > 3600000)
+      fail('Invalid latency');
+    row.latencyMs = r.latencyMs;
+  }
+  return row;
+}
 
 // Validate the batch as a set. Dropping a hard case or repeating an easy one must never help.
 export function validateBatch(data) {
@@ -15,22 +34,9 @@ export function validateBatch(data) {
     throw new Error('Expected a ' + SUITE + ' report with an outputs array.');
   const seen = new Set();
   const out = data.outputs.map((r, i) => {
-    if (!record(r) || !ids.has(r.id)) throw new Error('Unknown case at row ' + (i + 1));
-    const fail = m => { throw new Error(r.id + ' · ' + m); };
-    if (seen.has(r.id)) fail('Duplicate case');
-    seen.add(r.id);
-    if (!['answer', 'abstain'].includes(r.mode)) fail('Expected answer or abstain');
-    if (typeof r.text !== 'string' || r.text.length > 3000) fail('Invalid answer text');
-    if (!Array.isArray(r.citations) || r.citations.length > 8 ||
-        r.citations.some(id => typeof id !== 'string' || !/^[A-Za-z0-9_-]{1,42}$/.test(id)) ||
-        new Set(r.citations).size !== r.citations.length) fail('Invalid citations');
-    // Preserve invalid/unknown policy IDs for the evaluator. They are quality defects.
-    const row = { id:r.id, mode:r.mode, text:r.text, citations:[...r.citations] };
-    if (has(r, 'latencyMs')) {
-      if (!Number.isFinite(r.latencyMs) || r.latencyMs < 0 || r.latencyMs > 3600000)
-        fail('Invalid latency');
-      row.latencyMs = r.latencyMs;
-    }
+    const row = validatePrediction(r, i);
+    if (seen.has(row.id)) throw new Error(row.id + ' · Duplicate case');
+    seen.add(row.id);
     return row;
   });
   const missing = cases.filter(c => !seen.has(c.id));
@@ -108,12 +114,12 @@ export function compare(baseline, candidate, {minAccuracy=0.90, maxP95=null} = {
   const fixed = rows.filter(r => r.change === 'Fixed').length;
   const m = candidate.metrics;
   const checks = [
-    { name:'Pass rate ≥ ' + percent(minAccuracy), value:percent(m.accuracy), ok:m.accuracy >= minAccuracy },
+    { name:'Pass rate ≥ ' + budgetPercent.format(minAccuracy), value:percent(m.accuracy), ok:m.accuracy >= minAccuracy },
     { name:'No regressions', value:regressed, ok:regressed === 0 },
     { name:'No unsupported replies', value:m.unsupported, ok:m.unsupported === 0 },
     { name:'All unknowns declined', value:percent(m.refusal), ok:m.refusal === 1 },
   ];
   if (maxP95 != null) checks.push({ name:'p95 ≤ ' + maxP95 + ' ms', value:m.p95 ?? 'Unavailable', ok:m.p95 !== null && m.p95 <= maxP95 });
-  return { suite:SUITE, rows, baseline:baseline.metrics, candidate:m, fixed, regressed, checks,
+  return { suite:SUITE, policy:{minAccuracy, maxP95}, rows, baseline:baseline.metrics, candidate:m, fixed, regressed, checks,
     ready:checks.every(c => c.ok) };
 }

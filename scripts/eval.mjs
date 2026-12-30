@@ -1,6 +1,7 @@
 import { readFileSync, writeFileSync } from 'node:fs';
 import { parseArgs } from 'node:util';
-import { evaluate, compare, exportBatch, percent } from '../src/evaluate.mjs';
+import { evaluate, compare, exportBatch, percent, validateBatch } from '../src/evaluate.mjs';
+import { builds } from '../src/retrieval.mjs';
 
 function number(value, name) {
   if (value === undefined) return undefined;
@@ -28,19 +29,28 @@ try {
     ].join('\n'));
   } else {
     if (!['text','json'].includes(v.format)) throw new Error('Use --format text or json');
-    if (v.input && (v.candidate || v.threshold !== undefined))
+    const imported = v.input !== undefined;
+    if (imported && !v.input.trim()) throw new Error('Provide a file path for --input');
+    if (imported && (v.candidate !== undefined || v.threshold !== undefined))
       throw new Error('--input is exclusive with --threshold and --candidate');
-    const input = v.input ? JSON.parse(readFileSync(v.input, 'utf8').replace(/^\uFEFF/, '')) : v.candidate ?? 'indexed';
+    const input = imported
+      ? validateBatch(JSON.parse(readFileSync(v.input, 'utf8').replace(/^\uFEFF/, '')))
+      : v.candidate ?? 'indexed';
     const base = evaluate(v.baseline);
-    const after = evaluate(input, number(v.threshold, 'Coverage'));
+    const threshold = number(v.threshold, 'Coverage');
+    const after = evaluate(input, threshold);
     const report = compare(base, after, {
       minAccuracy:number(v['min-accuracy'], 'Minimum accuracy'),
       maxP95:number(v['max-p95'], 'p95'),
     });
+    report.settings = {
+      baseline:v.baseline, baseThreshold:builds[v.baseline].threshold, candidate:imported ? 'upload' : input,
+      threshold:imported ? null : threshold ?? builds[input].threshold, minimum:report.policy.minAccuracy,
+    };
     if (v.output) writeFileSync(v.output, JSON.stringify(exportBatch(after), null, 2) + '\n', {flag:'wx'});
     if (v.format === 'json') console.log(JSON.stringify(report, null, 2));
     else {
-      console.log(report.suite, '·', v.baseline, '→', v.input ? 'import' : input);
+      console.log(report.suite, '·', v.baseline, '→', imported ? 'import' : input);
       console.log('Pass rate', percent(base.metrics.accuracy), '→', percent(after.metrics.accuracy),
         '·', report.fixed, 'fixed ·', report.regressed, 'regressed');
       for (const check of report.checks) console.log(check.ok ? ' PASS' : ' FAIL', check.name, '·', check.value);

@@ -1,6 +1,9 @@
 node_modules/
 .diagnostic/
 .artifacts/
+predictions.json
+local-run.json
+sample.json
 coverage/
 .env
 .env.*

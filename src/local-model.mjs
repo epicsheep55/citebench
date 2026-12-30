@@ -2,7 +2,7 @@
 // No endpoint override, remote model tags, API keys or blanket retry on failure.
 import { articles, cases, SUITE } from './suite.mjs';
 import { makeIndex, builds } from './retrieval.mjs';
-import { validateBatch } from './evaluate.mjs';
+import { validateBatch, validatePrediction } from './evaluate.mjs';
 
 const chat = 'http://127.0.0.1:11434/api/chat';
 const index = makeIndex(articles, builds.indexed);
@@ -44,9 +44,12 @@ export async function collect(model, {send=globalThis.fetch, onProgress=()=>{}} 
     let parsed;
     try { parsed = JSON.parse(data.message.content); }
     catch { throw new Error(id + ' · Model did not return JSON'); }
-    if (!parsed || typeof parsed !== 'object') throw new Error(id + ' · Model reply must be an object');
+    if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed))
+      throw new Error(id + ' · Model reply must be an object');
     const {mode, text, citations} = parsed;
-    outputs.push({id, mode, text, citations, latencyMs:Math.round(performance.now() - start)});
+    const row = validatePrediction({id, mode, text, citations, latencyMs:Math.round(performance.now() - start)});
+    if (row.citations.length > 1) throw new Error(id + ' · Model must cite at most one passage');
+    outputs.push(row);
     onProgress(id, outputs.length, cases.length);
   }
   return validateBatch({ suite:SUITE, outputs });

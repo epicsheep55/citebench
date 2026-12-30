@@ -17,7 +17,8 @@ const filters = {
 };
 const demoQueries = ['How long does a hold take to clear?', 'Can a friend collect it?', 'Is equipment insurance available?'];
 const state = {
-  base:'literal', build:'indexed', threshold:builds.indexed.threshold, minimum:0.9, batch:null,
+  base:'literal', baseThreshold:builds.literal.threshold,
+  build:'indexed', threshold:builds.indexed.threshold, minimum:0.9, batch:null,
   filter:'All', selected:null, page:0, search:'', slice:'', query:demoQueries[0],
 };
 let current, before, after, timer;
@@ -25,7 +26,7 @@ let current, before, after, timer;
 for (const el of qa('[data-icon]')) el.innerHTML = icon(el.dataset.icon);
 
 function renderReport(reset=false) {
-  before = evaluate(state.base);
+  before = evaluate(state.base, state.baseThreshold);
   after = state.build === 'upload' ? evaluate(state.batch) : evaluate(state.build, state.threshold);
   current = compare(before, after, {minAccuracy:state.minimum});
   const { baseline, candidate, checks, ready, fixed, regressed } = current;
@@ -34,11 +35,13 @@ function renderReport(reset=false) {
   document.querySelector('[data-do="swap"]').disabled = state.build === 'upload';
   $('run-label').textContent = '40 questions · 15 sources';
   const notes = [];
-  if (state.build === 'partial') notes.push(builds.partial.description);
+  if (state.build === 'partial' || state.base === 'partial') notes.push(builds.partial.description);
   if (state.build === 'upload') notes.push('Imported predictions are held in this tab only. Playground runs the built-in retrievers.');
+  if (state.baseThreshold !== builds[state.base].threshold)
+    notes.push('Baseline coverage threshold runs at ' + percent(state.baseThreshold) + '.');
   if (state.build !== 'upload' && state.threshold !== builds[state.build].threshold)
     notes.push('Candidate coverage threshold runs at ' + percent(state.threshold) + '.');
-  if (state.base === state.build && state.threshold === builds[state.build]?.threshold)
+  if (state.base === state.build && state.threshold === state.baseThreshold)
     notes.push('Both sides use the same build. Choose a different build or adjust the candidate threshold.');
   $('context').hidden = !notes.length;
   $('context').textContent = notes.join(' ');
@@ -166,7 +169,8 @@ function renderPlay() {
   $('examples').innerHTML = demoQueries.map((q,i) => `<button type="button" data-query="${i}">${esc(q)}</button>`).join('');
   $('answers').innerHTML = [state.base, state.build === 'upload' ? 'indexed' : state.build].map((id,i) => {
     const config = {...builds[id]};
-    if (i && state.build !== 'upload') config.threshold = state.threshold;
+    if (i === 0) config.threshold = state.baseThreshold;
+    else if (state.build !== 'upload') config.threshold = state.threshold;
     const out = makeIndex(articles, config).answer(state.query);
     return `<article class="panel"><div class="kicker">${i ? (state.build === 'upload' ? 'Built-in fallback' : 'Candidate') : 'Baseline'} · ${percent(config.threshold)} minimum coverage</div>
       <h2>${config.name}</h2>${answer(out,'Retrieved reply')}
@@ -216,7 +220,7 @@ const actions = {
   swap(){
     if (state.build === 'upload') return;
     [state.base,state.build] = [state.build,state.base];
-    state.threshold = builds[state.build].threshold;
+    [state.baseThreshold,state.threshold] = [state.threshold,state.baseThreshold];
     renderReport(true);
   },
   close(){ $('dialog').close(); },
@@ -260,6 +264,7 @@ const actions = {
     };
   },
   defaults(){
+    state.baseThreshold = builds[state.base].threshold;
     state.threshold = builds[state.build]?.threshold ?? builds.indexed.threshold;
     state.minimum = 0.9;
     actions.close();
@@ -270,7 +275,7 @@ const actions = {
       <div class="modal-buttons"><button data-do="batch">Predictions JSON</button><button class="primary" data-do="report">Full report JSON</button></div>`);
   },
   report(){
-    download({...current, settings:{baseline:state.base, candidate:state.build,
+    download({...current, settings:{baseline:state.base, baseThreshold:state.baseThreshold, candidate:state.build,
       threshold:state.build === 'upload' ? null : state.threshold, minimum:state.minimum}},'report');
   },
   batch(){ download(exportBatch(after),'predictions'); },
@@ -323,7 +328,11 @@ $('bars').onkeydown = event => {
 $('search').oninput = () => { state.search = $('search').value.toLowerCase().trim(); state.page=0; renderList(); };
 $('slice').onchange = () => { state.slice = $('slice').value; state.page=0; renderList(); };
 $('article-search').oninput = renderLibrary;
-$('baseline').onchange = () => { state.base = $('baseline').value; renderReport(true); };
+$('baseline').onchange = () => {
+  state.base = $('baseline').value;
+  state.baseThreshold = builds[state.base].threshold;
+  renderReport(true);
+};
 $('candidate').onchange = () => {
   state.build = $('candidate').value;
   state.threshold = builds[state.build]?.threshold ?? builds.indexed.threshold;
