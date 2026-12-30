@@ -1,5 +1,6 @@
 import { articles, cases } from '../src/suite.mjs';
 import { builds, makeIndex } from '../src/retrieval.mjs';
+import { replayIndex } from '../src/replay.mjs';
 import { evaluate, exportBatch, percent, compare, validateBatch } from '../src/evaluate.mjs';
 import { icon } from './icons.mjs';
 
@@ -11,6 +12,9 @@ const esc = value => String(value).replace(/[&<>"']/g, c => ({
 const statusIcon = ok => `<span role="img" aria-label="${ok ? 'Pass' : 'Fail'}" class="mark ${ok ? 'good' : 'bad'}">${icon(ok ? 'check' : 'close')}</span>`;
 const articleById = new Map(articles.map(a => [a.id, a]));
 const nameOf = id => id === 'upload' ? 'Imported' : builds[id].name;
+const cutoffNote = (id, threshold) => builds[id]?.recorded
+  ? 'cosine threshold runs at ' + threshold.toFixed(2) + '.'
+  : 'coverage threshold runs at ' + percent(threshold) + '.';
 const size = 7;
 const filters = {
   All:() => true, Failing:r => !r.ok, Regressed:r => r.change === 'Regressed', Fixed:r => r.change === 'Fixed',
@@ -36,11 +40,12 @@ function renderReport(reset=false) {
   $('run-label').textContent = '40 questions · 15 sources';
   const notes = [];
   if (state.build === 'partial' || state.base === 'partial') notes.push(builds.partial.description);
+  if (state.build === 'minilm' || state.base === 'minilm') notes.push(builds.minilm.description);
   if (state.build === 'upload') notes.push('Imported predictions are held in this tab only. Playground runs the built-in retrievers.');
-  if (state.baseThreshold !== builds[state.base].threshold)
-    notes.push('Baseline coverage threshold runs at ' + percent(state.baseThreshold) + '.');
-  if (state.build !== 'upload' && state.threshold !== builds[state.build].threshold)
-    notes.push('Candidate coverage threshold runs at ' + percent(state.threshold) + '.');
+  if (builds[state.base].recorded || state.baseThreshold !== builds[state.base].threshold)
+    notes.push('Baseline ' + cutoffNote(state.base,state.baseThreshold));
+  if (state.build !== 'upload' && (builds[state.build].recorded || state.threshold !== builds[state.build].threshold))
+    notes.push('Candidate ' + cutoffNote(state.build,state.threshold));
   if (state.base === state.build && state.threshold === state.baseThreshold)
     notes.push('Both sides use the same build. Choose a different build or adjust the candidate threshold.');
   $('context').hidden = !notes.length;
@@ -101,8 +106,12 @@ function cite(id) {
 function evidence(row) {
   if (!row.ranked) return '<p class="caption">Ranked passages were not included in this import.</p>';
   if (!row.ranked.length) return '<p class="caption">No matching tokens in the index.</p>';
-  return `<ol class="trace">${row.ranked.map(hit => `<li>${cite(hit.id)}
-    <span>${esc(hit.matched.join(' · '))} · ${percent(hit.coverage)} coverage · score ${hit.score.toFixed(2)}</span></li>`).join('')}</ol>`;
+  return `<ol class="trace">${row.ranked.map(hit => {
+    const label = hit.metric === 'cosine'
+      ? 'Cosine similarity ' + hit.score.toFixed(6)
+      : hit.matched.join(' · ') + ' · ' + percent(hit.coverage) + ' coverage · score ' + hit.score.toFixed(2);
+    return `<li>${cite(hit.id)}<span>${esc(label)}</span></li>`;
+  }).join('')}</ol>`;
 }
 
 function answer(row, label) {
@@ -171,9 +180,16 @@ function renderPlay() {
     const config = {...builds[id]};
     if (i === 0) config.threshold = state.baseThreshold;
     else if (state.build !== 'upload') config.threshold = state.threshold;
-    const out = makeIndex(articles, config).answer(state.query);
-    return `<article class="panel"><div class="kicker">${i ? (state.build === 'upload' ? 'Built-in fallback' : 'Candidate') : 'Baseline'} · ${percent(config.threshold)} minimum coverage</div>
-      <h2>${config.name}</h2>${answer(out,'Retrieved reply')}
+    const question = cases.find(c => c.question === state.query);
+    const metric = config.recorded ? config.threshold.toFixed(2)+' minimum cosine' : percent(config.threshold)+' minimum coverage';
+    const title = `<article class="panel"><div class="kicker">${i ? (state.build === 'upload' ? 'Built-in fallback' : 'Candidate') : 'Baseline'} · ${metric}</div><h2>${config.name}</h2>`;
+    if (config.recorded && !question) {
+      return title + `<p>MiniLM replay only has scores for the 40 original questions. This variation was never encoded.</p>
+        <button data-do="gift">Try Q35 · gift card</button></article>`;
+    }
+    const out = config.recorded ? replayIndex(articles,config.threshold).answer(question.id) :
+      makeIndex(articles,config).answer(state.query);
+    return `${title}${answer(out,'Retrieved reply')}
       <h2>Ranked sources</h2>${evidence(out)}<p class="caption">${esc(config.description)}</p></article>`;
   }).join('');
 }
@@ -224,6 +240,7 @@ const actions = {
     renderReport(true);
   },
   close(){ $('dialog').close(); },
+  gift(){ state.query = cases.find(c => c.id === 'Q35').question; renderPlay(); },
   try(){
     state.query = cases.find(c => c.id === state.selected).question;
     location.hash = 'play';
@@ -233,6 +250,7 @@ const actions = {
       <p>This is a reproducible test of retrieval and quoting on 40 synthetic support questions. No language model runs in this page.</p>
       <ul><li><b>Literal</b> matches headings and policy text.</li>
       <li><b>Expanded</b> also searches editorial aliases and declines weak matches.</li>
+      <li><b>MiniLM replay</b> ranks articles using saved similarities from a local embedding model. It only covers the 40 recorded queries.</li>
       <li><b>Partial sync</b> deliberately drops policy BL-02. Try it to see a regression.</li></ul>
       <p>For a known policy, a passing reply must quote the complete text and cite its one correct ID. For the 10 uncovered questions, it must abstain with no text or citations.</p>
       <p>Blocks follow case ID order. Select one for the evidence. A fixed case failed in the baseline. A regression previously passed. Percentage points (pp) compare pass rates.</p>
@@ -240,9 +258,12 @@ const actions = {
   },
   tune(){
     const imported = state.build === 'upload';
+    const cosine = builds[state.build]?.recorded;
+    const guide = cosine ? 'Cosine similarity measures the alignment of two encoded texts. It is not a probability.'
+      : 'Query coverage is the share of weighted query terms found in the top source.';
     modal('Release thresholds', `<form id="settings">
-      <p class="caption">Query coverage is the share of weighted query terms found in the top source. Higher thresholds increase abstentions.</p>
-      <label for="coverage" class="row">Minimum coverage<output id="cov"></output></label>
+      <p class="caption">${guide} Higher thresholds increase abstentions.</p>
+      <label for="coverage" class="row">Minimum ${cosine ? 'cosine similarity' : 'coverage'}<output id="cov"></output></label>
       <input min="0" max="100" type="range" id="coverage" value="${Math.round(state.threshold*100)}" ${imported?'disabled':''}>
       ${imported ? '<p class="caption">Coverage is fixed for imported outputs.</p>' : ''}
       <label for="minimum" class="row">Minimum pass rate<output id="min"></output></label>
@@ -250,7 +271,8 @@ const actions = {
       <p class="caption">Any regression, unsupported reply or answered unknown still blocks the gate.</p>
       <div class="modal-buttons"><button type="button" data-do="defaults">Reset defaults</button><button class="primary">Apply thresholds</button></div></form>`);
     const sync = () => {
-      $('cov').textContent = imported ? 'Unavailable' : $('coverage').value+'%';
+      $('cov').textContent = imported ? 'Unavailable' :
+        cosine ? ($('coverage').valueAsNumber / 100).toFixed(2) : $('coverage').value+'%';
       $('min').textContent = $('minimum').value+'%';
     };
     sync();

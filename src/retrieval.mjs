@@ -15,11 +15,14 @@ export function tokens(s) {
 export const builds = Object.freeze({
   literal: { name:'Literal', aliases:false, threshold:0, description:'Article text and headings. Returns any positive match.' },
   indexed: { name:'Expanded', aliases:true, threshold:0.36, description:'Indexes editorial aliases and requires minimum query coverage.' },
+  minilm: { name:'MiniLM replay', recorded:true, threshold:0.40,
+    description:'Replays cosine scores computed locally with all-MiniLM-L6-v2 on the 40 questions. The original article titles and text were encoded without aliases.' },
   partial: { name:'Partial sync', aliases:true, threshold:0.36, omit:'BL-02',
     description:'A reproducible index failure. The hold release policy is missing.' },
 });
 
 export function makeIndex(corpus, config) {
+  if (config?.recorded) throw new Error('Recorded scores require the replay index');
   if (!config || !Number.isFinite(config.threshold) || config.threshold < 0 || config.threshold > 1)
     throw new RangeError('Coverage must be between 0 and 1');
   const docs = corpus.filter(d => d.id !== config.omit).map(d => {

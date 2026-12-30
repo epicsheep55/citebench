@@ -36,9 +36,9 @@
         </div>
       </div>
       <div class="controls">
-        <label class="choice"><b class="legend base"></b><span>Baseline</span><select id="baseline" aria-label="Baseline build"><option value="literal">Literal</option><option value="indexed">Expanded</option><option value="partial">Partial sync</option></select><i data-icon="down"></i></label>
+        <label class="choice"><b class="legend base"></b><span>Baseline</span><select id="baseline" aria-label="Baseline build"><option value="literal">Literal</option><option value="indexed">Expanded</option><option value="minilm">MiniLM replay</option><option value="partial">Partial sync</option></select><i data-icon="down"></i></label>
         <button class="square swap" data-do="swap" aria-label="Swap builds"><i data-icon="swap"></i></button>
-        <label class="choice"><b class="legend"></b><span>Candidate</span><select id="candidate" aria-label="Candidate build"><option value="indexed">Expanded</option><option value="literal">Literal</option><option value="partial">Partial sync</option></select><i data-icon="down"></i></label>
+        <label class="choice"><b class="legend"></b><span>Candidate</span><select id="candidate" aria-label="Candidate build"><option value="indexed">Expanded</option><option value="literal">Literal</option><option value="minilm">MiniLM replay</option><option value="partial">Partial sync</option></select><i data-icon="down"></i></label>
         <button data-do="tune" id="tune"><i data-icon="tune"></i><span>Thresholds</span></button>
         <div id="run-label" aria-live="polite"></div>
       </div>
@@ -76,7 +76,7 @@
     </section>
     <section id="play" hidden aria-labelledby="play-title">
       <div class="heading"><div><div class="kicker"><i data-icon="play"></i>Query lab</div><h1 id="play-title">Ask the policy desk</h1></div></div>
-      <p class="intro">Run both local retrievers against the fictional equipment rental policies. This does not change benchmark scores.</p>
+      <p class="intro">Compare retrieval results on the fictional rental policies. MiniLM replay covers the original questions only. This does not change benchmark scores.</p>
       <form id="query-form" class="panel query-form">
         <label for="question">Customer question</label>
         <div><input id="question" required maxlength="500" placeholder="Ask about a booking, return or deposit"><button class="primary"><i data-icon="play"></i>Run query</button></div>

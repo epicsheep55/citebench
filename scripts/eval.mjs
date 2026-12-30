@@ -19,13 +19,13 @@ try {
   if (v.help) {
     console.log([
       'node scripts/eval.mjs [--baseline literal] [--candidate indexed | --input batch.json]',
-      '  --threshold 0..1      Override the built-in candidate coverage threshold',
+      '  --threshold 0..1      Set candidate coverage or MiniLM cosine cutoff',
       '  --output file.json    Write a reloadable candidate batch to a new file',
       '  --format text|json    Print metrics or the full paired report',
       '  --gate                Exit 1 when a release check fails',
       '  --min-accuracy 0..1   Minimum passing fraction, default 0.90',
       '  --max-p95 MS          Require complete latency measurements and limit the 95th percentile',
-      'Builds: literal, indexed, partial. Bad input exits 2.',
+      'Builds: literal, indexed, minilm, partial. Bad input exits 2.',
     ].join('\n'));
   } else {
     if (!['text','json'].includes(v.format)) throw new Error('Use --format text or json');
@@ -37,7 +37,7 @@ try {
       ? validateBatch(JSON.parse(readFileSync(v.input, 'utf8').replace(/^\uFEFF/, '')))
       : v.candidate ?? 'indexed';
     const base = evaluate(v.baseline);
-    const threshold = number(v.threshold, 'Coverage');
+    const threshold = number(v.threshold, 'Threshold');
     const after = evaluate(input, threshold);
     const report = compare(base, after, {
       minAccuracy:number(v['min-accuracy'], 'Minimum accuracy'),

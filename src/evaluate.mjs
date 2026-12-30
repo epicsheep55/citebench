@@ -1,5 +1,6 @@
 import { cases, SUITE, articles } from './suite.mjs';
 import { builds, makeIndex } from './retrieval.mjs';
+import { replayIndex } from './replay.mjs';
 
 const reference = new Map(articles.map(a => [a.id, a]));
 const ids = new Set(cases.map(c => c.id));
@@ -83,8 +84,9 @@ export function evaluate(build, threshold) {
   let predictions;
   if (typeof build === 'string') {
     if (!has(builds, build)) throw new Error('Unknown build: ' + build);
-    const index = makeIndex(articles, {...builds[build], threshold:threshold ?? builds[build].threshold});
-    predictions = cases.map(c => ({ id:c.id, ...index.answer(c.question) }));
+    const config = {...builds[build], threshold:threshold ?? builds[build].threshold};
+    const index = config.recorded ? replayIndex(articles,config.threshold) : makeIndex(articles,config);
+    predictions = cases.map(c => ({ id:c.id, ...index.answer(config.recorded ? c.id : c.question) }));
   } else {
     predictions = validateBatch(build).outputs;
   }

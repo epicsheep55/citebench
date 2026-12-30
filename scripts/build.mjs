@@ -10,7 +10,8 @@ const read = path => readFileSync(new URL(path,root), 'utf8').replace(/\r\n/g,'\
 const digest = text => "'sha256-" + createHash('sha256').update(text).digest('base64') + "'";
 
 export function bundle() {
-  const paths = ['src/suite.mjs','src/retrieval.mjs','src/evaluate.mjs','web/icons.mjs','web/app.mjs'];
+  const paths = ['src/suite.mjs','src/retrieval.mjs','src/recording.mjs','src/replay.mjs',
+    'src/evaluate.mjs','web/icons.mjs','web/app.mjs'];
   const script = "'use strict';\n" + paths.map((path, i) => {
     const body = read(path).replace(/^import \{[^;\n]+\} from '[^'\n]+';$/gm, '').replace(/^export /gm,'');
     return i === paths.length-1 ? '(() => {\n'+body+'\n})();' : body;

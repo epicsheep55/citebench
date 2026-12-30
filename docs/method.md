@@ -30,6 +30,8 @@ coverage(d) = sum of matched query idf / sum of all query idf
 
 Terms missing everywhere still count toward the denominator. Empty queries and queries with no hits abstain. Coverage is a retrieval heuristic without probability calibration.
 
+**Alternative encoder.** [MiniLM replay](../experiments/README.md) uses cosine similarity in place of lexical scoring. An offline Python step encoded 55 strings. Only the 40 × 15 similarities enter the browser. The cutoff sets minimum cosine similarity for this build. The other builds use weighted token coverage. Changing one threshold does not give the two scales a common interpretation.
+
 ### Change one variable
 
 Keep the expanded index and vary only the coverage threshold with `node scripts/eval.mjs --threshold 0.50 --format json`. Each row below can be reproduced by changing the number.
