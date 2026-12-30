@@ -1,0 +1,1048 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <meta name="description" content="Compare two retrieval assistants using a transparent, local suite of 40 fictional support questions.">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; script-src 'sha256-caDuJccj/7n7D4jDU5cqOxfjWkTLQJD4LvCFwPrAj3A='; style-src 'sha256-aEK17Kn2bjL4jH0d7tq7QK9ojwHSI94fqlLAE2ljpEs='; form-action 'none'; base-uri 'none'; connect-src 'none'">
+  <title>Citebench · Support evaluations</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='40' height='40' viewBox='0 0 40 40'%3E%3Crect width='40' height='40' rx='10' fill='%236345db'/%3E%3Cpath fill='white' d='M7 10h11v6l-4 14H8l4-10H7zm15 0h11v6l-4 14h-6l4-10h-5z'/%3E%3C/svg%3E">
+  <style>* { box-sizing:border-box }
+:root {
+  --paper:#f6f7fb; --panel:#fff; --ink:#201f31; --muted:#64667a; --soft:#82849a;
+  --line:#e1e3eb; --deep:#5036c7; --accent:#6545db; --violet:#7659e6; --pale:#f0edff;
+  --positive:#14745a; --mint:#e1f6ee; --negative:#af3e32; --peach:#ffebe6;
+  --mono:'SFMono-Regular',Consolas,'Liberation Mono',monospace;
+  --shadow:0 1px 2px #28235207,0 3px 10px #28235203;
+}
+body {
+  margin:0; background:var(--paper); color:var(--ink); font:14px/1.5 -apple-system,
+  BlinkMacSystemFont,'Segoe UI',system-ui,sans-serif; -webkit-font-smoothing:antialiased;
+  font-variant-numeric:tabular-nums;
+}
+a { text-decoration:none; color:inherit }
+button,input,select { font:inherit; color:inherit; min-width:0 }
+button,select { cursor:pointer }
+button,.search,.slice,.choice,input,.field {
+  display:inline-flex; align-items:center; justify-content:center; gap:8px;
+  border:1px solid #dbdce7; background:white; border-radius:9px; font-size:13px;
+  box-shadow:var(--shadow); padding:0 14px; min-height:39px; font-weight:550;
+}
+button { transition:background .15s,border-color .15s,color .15s }
+button:disabled { opacity:.42; cursor:default }
+button:hover:enabled,.choice:hover,.slice:hover { border-color:#b6b5cc; background:#faf9ff }
+button.primary { color:white; background:var(--accent); border-color:var(--accent); box-shadow:0 2px 4px #4830c329 }
+button.primary:hover:enabled { background:var(--deep); border-color:var(--deep) }
+button.square { padding:0; width:37px; min-height:37px }
+button.text { min-height:auto; padding:0; border:0; color:var(--deep); background:transparent; box-shadow:none }
+button.text:hover:enabled { background:none; text-decoration:underline }
+button.text svg { width:14px }
+:focus-visible, .search:focus-within, .choice:focus-within,.slice:focus-within {
+  outline:3px solid #8166eea6; outline-offset:3px
+}
+main:focus,.search input:focus,select:focus { outline:none }
+[hidden] { display:none!important }
+i { display:inline-flex; flex-shrink:0; font-style:normal; align-items:center }
+.skip { position:absolute; background:white; padding:12px; left:-1000px; top:0; z-index:10 }
+.skip:focus { left:12px }
+.frame { margin-inline:auto; width:calc(100% - clamp(40px,9vw,160px)); max-width:1280px }
+header { background:white; border-bottom:1px solid var(--line) }
+.bar,nav,.logo,nav a,.local,.end,.heading,.actions,.controls,.row,.kicker,
+.chart-head,.rate,#change,.barline,.chart-keys,.chart-keys span,.explore-top,
+.filters,.list-foot,.list-foot>div,footer,.answer-label,.icontext,.gate-row,.trace li,.trio {
+  display:flex; align-items:center
+}
+.row,.heading,.chart-head,.list-foot,.gate-row,.explore-top,footer,.answer-label { justify-content:space-between; gap:14px }
+.bar { min-height:70px; gap:clamp(36px,6vw,90px) }
+.logo { letter-spacing:-1.1px; font-size:22px; font-weight:740; gap:10px }
+nav { gap:clamp(12px,2.8vw,36px); align-self:stretch }
+nav a { color:var(--muted); gap:8px; font-weight:550; font-size:13.5px; position:relative }
+nav a[aria-current],nav a:hover { color:var(--deep) }
+nav a[aria-current]::after { content:""; height:3px; background:var(--accent); position:absolute; inset:auto 0 -1px; border-radius:4px }
+.end { margin-left:auto; gap:20px }
+.local { gap:8px; font-size:12px; color:var(--muted) }
+.local b { display:inline-block; width:7px; height:7px; background:#1ba779; border-radius:50%; box-shadow:0 0 0 4px #eaf9f3 }
+.end .square { min-height:32px; width:32px; border:none; color:var(--muted); box-shadow:none }
+.end .square svg { width:20px; height:20px }
+.heading { margin:35px 0 24px; align-items:end }
+h1,h2,h3,p { margin:0 }
+h1 { font-size:clamp(29px,2.6vw,38px); font-weight:670; letter-spacing:-1.55px; line-height:1.15 }
+h2 { font-size:16px; font-weight:650; letter-spacing:-.35px; line-height:1.3 }
+h3 { font-size:18px; letter-spacing:-.43px; line-height:1.35; font-weight:650 }
+.kicker { color:var(--muted); font-size:12.5px; font-weight:500; margin-bottom:9px; gap:9px }
+.kicker span { color:#a6a6b8 }
+.kicker svg { width:16px }
+.actions { gap:10px; flex-wrap:wrap }
+.controls { gap:10px; margin-bottom:20px; flex-wrap:wrap }
+select { appearance:none; background:transparent; border:none; font-size:13px; font-weight:600; height:38px; padding:0 34px 0 12px; width:100% }
+.choice,.slice { padding:0; gap:0; position:relative; justify-content:start; color:var(--ink) }
+.choice>i,.slice>i { position:absolute; right:10px; pointer-events:none; color:var(--muted) }
+.choice select { position:absolute; inset:0; padding-left:105px }
+.choice:nth-of-type(2) select { padding-left:118px }
+.choice { width:236px; height:40px }
+.choice:nth-of-type(2) { width:248px }
+.choice>span { border-right:1px solid var(--line); padding-right:11px; font-size:12px; color:var(--muted) }
+.legend { background:var(--violet); width:9px; height:9px; border-radius:2px; display:inline-block }
+.choice .legend { margin:0 8px 0 13px }
+.base { background:#aab4d5 }
+.miss { background:repeating-linear-gradient(-45deg,#ffddcf 0 3px,#eeb199 3px 4.5px) }
+.swap { border:none; background:none; color:var(--muted); box-shadow:none }
+.swap:hover:enabled { color:var(--deep); background:var(--pale) }
+#run-label { margin-left:auto; color:var(--muted); font-size:12.5px }
+.notice { border-left:3px solid var(--accent); padding:10px 14px; background:var(--pale); margin:-5px 0 15px; font-size:13px }
+.top-grid,.bottom-grid,.play-grid,#articles { display:grid; gap:20px; align-items:start }
+.top-grid { grid-template-columns:minmax(0,1.94fr) minmax(310px,1fr); align-items:stretch }
+.bottom-grid { grid-template-columns:minmax(0,1.36fr) minmax(345px,1fr) }
+.panel { background:white; border:1px solid var(--line); box-shadow:var(--shadow); border-radius:16px; min-width:0 }
+.chart,.checks,.query-form,.play-grid .panel,#articles .panel { padding:23px 26px }
+.chart { display:flex; flex-direction:column; justify-content:space-between; gap:12px }
+.chart-head { align-items:center }
+.chart h2 { color:var(--muted); font-weight:550; font-size:13.5px }
+.rate { gap:13px; margin-top:2px; flex-wrap:wrap }
+.rate strong { font-size:clamp(38px,4vw,51px); letter-spacing:-2.6px; font-weight:650; line-height:1.16 }
+.badge,.mark,.delta { display:inline-flex; align-items:center; justify-content:center; font-weight:600; gap:4px; font-size:12px; padding:4px 9px; border-radius:7px; line-height:1.4; color:var(--muted); background:var(--paper) }
+.good { color:var(--positive); background:var(--mint) }
+.bad { color:var(--negative); background:var(--peach) }
+.soft { color:var(--deep); background:var(--pale) }
+.badge svg,.mark svg { width:15px; height:15px; stroke-width:2.3 }
+#change { align-items:stretch; gap:22px }
+#change div+div { border-left:1px solid var(--line); padding-left:22px }
+#change b { display:block; font-size:22px; font-weight:640; letter-spacing:-.8px; line-height:1.25 }
+#change span,.barline,.chart-keys,.list-foot,#range,footer { font-size:12px; color:var(--muted) }
+.barline { gap:12px; display:grid; grid-template-columns:83px minmax(0,1fr) 46px; min-height:37px }
+.barline:first-child { color:var(--ink); font-weight:620 }
+.barline .fraction { text-align:right; font:12px var(--mono) }
+.cells { display:grid; grid-template-columns:repeat(40,minmax(0,1fr)); gap:clamp(1px,.21vw,4px) }
+.cells button { border:0; min-width:0; min-height:29px; padding:0; border-radius:3px; box-shadow:none; position:relative }
+.cells button.legend { width:100% }
+.cells button:hover:enabled,.cells button[aria-pressed=true] { outline:2px solid #343050; outline-offset:1px; z-index:1 }
+.cells button:hover:enabled { background:#29253d }
+.chart-keys { gap:18px; line-height:1.4 }
+.chart-keys span { gap:7px }
+.chart-keys span:last-child { margin-left:auto; color:#717486 }
+.checks { display:flex; flex-direction:column; justify-content:space-between }
+.checks>.row { padding-bottom:16px; border-bottom:1px solid var(--line) }
+#checks { margin-top:9px }
+.gate-row { padding:7px 0; font-size:13px; color:#48495e }
+.gate-row b { font-weight:600; color:var(--ink) }
+.icontext { gap:10px }
+.mark { width:19px; height:19px; padding:0; border-radius:50%; flex:none }
+.mark svg { width:13px; height:13px; stroke-width:2.6 }
+.explore-top { margin:31px 0 14px; flex-wrap:wrap }
+.explore-top h2 { font-size:22px; letter-spacing:-.8px }
+.search { padding:0 12px; color:var(--muted); gap:7px }
+.search input { background:transparent; padding:0; border:none; box-shadow:none; font-weight:450; color:var(--ink); width:155px; min-height:35px }
+.slice select { font-weight:500; color:#44445a }
+.search svg,.slice svg { width:16px }
+.filters { padding:15px 18px; gap:3px; border-bottom:1px solid var(--line); flex-wrap:wrap }
+.filters button { font-size:12.5px; padding:0 11px; min-height:32px; font-weight:520; color:var(--muted); background:none; border:0; box-shadow:none }
+.filters .count { font-size:11px; color:inherit; opacity:.85 }
+.filters button[aria-pressed=true] { background:var(--pale); color:var(--deep); font-weight:650 }
+.columns,.case { display:grid; grid-template-columns:44px minmax(0,1fr) 38px 38px; gap:9px; align-items:center; padding-inline:22px; text-align:left }
+.columns { background:#fafafd; color:var(--muted); padding-block:9px; font-size:11px; font-weight:620; text-transform:uppercase; letter-spacing:.45px }
+.columns span:nth-last-child(-n+2) { text-align:center }
+.case { min-height:56px; width:100%; color:#333449; padding-block:10px; box-shadow:none; border:0; border-top:1px solid #ebecf1; border-radius:0; line-height:1.35; font-weight:480 }
+.case code,code { color:var(--muted); font:12px var(--mono) }
+.case .mark { justify-self:center }
+.case:hover:enabled { border-color:#ebecf1 }
+.case[aria-pressed=true] { background:#f4f1ff; box-shadow:inset 3px 0 0 var(--accent); color:#413294; font-weight:560 }
+.case[aria-pressed=true] code { color:var(--deep) }
+.case:focus-visible { outline-offset:-3px }
+.empty { padding:30px 22px; line-height:1.8; color:var(--muted); font-size:14px }
+.list-foot { border-top:1px solid var(--line); padding:13px 21px }
+.list-foot>div { gap:6px }
+.list-foot .square { min-height:30px; width:30px }
+.detail { padding:22px 24px; overflow-wrap:anywhere; scroll-margin-top:16px }
+.detail h3 { margin:14px 0 17px; font-size:19px }
+.trio { gap:9px; font-size:12px; color:var(--muted) }
+.trio code { font-size:12px; border:1px solid #dedfea; background:#fafafe; padding:2px 6px; border-radius:5px; font-weight:600 }
+.answer { border-top:1px solid var(--line); padding-block:16px }
+.answer-label { margin-bottom:8px; font-size:12px; font-weight:580; color:var(--muted) }
+.answer-label .icontext { gap:7px }
+.answer-label b { color:var(--ink); font-size:13px; font-weight:620 }
+.answer p,.source p,.policy p { color:#414359; line-height:1.6; font-size:14px; white-space:pre-wrap }
+.answer p.abstain { font-style:italic; color:var(--muted) }
+.cite,.source button { color:var(--deep); font:600 12px var(--mono); padding:0 7px; background:var(--pale); border:none; min-height:23px; box-shadow:none; border-radius:5px }
+.cites { margin-top:9px; gap:7px; display:flex; flex-wrap:wrap }
+.reason { color:var(--negative); font-size:12px; margin-top:8px }
+.source { padding:13px 16px; background:#f7f6fc; border-radius:10px }
+.source .icontext { margin-bottom:6px; font-size:12px; font-weight:630; color:#524c74; gap:6px }
+.source button { margin-left:auto }
+.source p { font-size:13px }
+details { font-size:13px; margin-top:13px }
+summary { cursor:pointer; color:var(--deep); font-weight:560 }
+.trace { padding:0; margin:9px 0 0; list-style:none }
+.trace li { gap:9px; align-items:start; margin:6px 0; font-size:12px; padding-block:5px }
+.trace li span { margin-left:auto; color:var(--muted); text-align:end; overflow-wrap:anywhere }
+.try { margin-top:16px }
+footer { padding:25px 0 38px; margin-top:14px; flex-wrap:wrap }
+footer button.text { font-size:12px }
+.intro { color:var(--muted); margin:-8px 0 25px }
+.query-form label { font-weight:600; display:block; margin-bottom:10px }
+.query-form>div,.modal-buttons { display:flex; gap:10px; flex-wrap:wrap }
+.query-form input { flex:1; font-weight:450; min-width:min(230px,100%); font-size:15px; min-height:44px }
+#examples { margin-top:16px; gap:7px }
+#examples button { border-radius:20px; font-size:12px; padding:6px 12px; min-height:32px; font-weight:480 }
+.play-grid { grid-template-columns:1fr 1fr; margin-top:20px }
+.play-grid h2 { margin:8px 0 13px; font-size:20px }
+.play-grid .answer { padding-bottom:7px }
+#articles { grid-template-columns:repeat(3,minmax(0,1fr)); align-items:stretch }
+.policy h3 { margin:16px 0 8px }
+.policy .aliases,.caption,.guide p,small,.guide li { font-size:13px; color:var(--muted); line-height:1.65 }
+.policy .aliases { border-top:1px solid var(--line); margin-top:15px; padding-top:12px; font-size:12px }
+.policy .aliases b { display:block; font-weight:600; margin-bottom:5px }
+dialog { border:1px solid var(--line); border-radius:18px; padding:26px; width:min(94%,500px); color:var(--ink); box-shadow:0 24px 85px #11112835; max-height:90dvh }
+dialog::backdrop { background:rgba(18,17,35,.38); backdrop-filter:blur(3px) }
+dialog h2 { font-size:22px }
+dialog>.row { margin-bottom:18px }
+dialog p, dialog ul { margin-block:10px }
+dialog ul { padding-left:20px }
+dialog .field { width:100%; margin-block:14px; justify-content:flex-start; padding:11px; flex-wrap:wrap }
+dialog .field input { padding:0; border:0; font-weight:400; width:100%; min-height:29px; box-shadow:none }
+dialog input[type="range"] { display:block; width:100%; padding:0; margin:0; box-shadow:none; accent-color:var(--accent) }
+dialog label { font-weight:600; font-size:14px }
+.modal-buttons { margin-top:22px; justify-content:end }
+#error { color:var(--negative); overflow-wrap:anywhere }
+#toast { position:fixed; bottom:24px; left:50%; transform:translateX(-50%); max-width:92%; background:var(--ink); color:white; font-size:13px; padding:12px 20px; border-radius:11px; z-index:20; box-shadow:var(--shadow) }
+@media (max-width:1120px) {
+  .frame { width:calc(100% - 56px) }
+  .top-grid,.bottom-grid { gap:15px }
+  .chart,.checks,.detail { padding:20px }
+  .barline { gap:7px; grid-template-columns:74px minmax(0,1fr) 42px }
+  #change { gap:12px }
+  #change div+div { padding-left:12px }
+  #articles { grid-template-columns:1fr 1fr }
+  .columns,.case { gap:5px; padding-inline:15px }
+  .filters { padding:13px 10px }
+  .filters button { padding:0 9px; font-size:12px }
+}
+@media (max-width:950px) {
+  .top-grid { grid-template-columns:minmax(0,1.55fr) minmax(266px,1fr) }
+  .bottom-grid { grid-template-columns:1fr }
+  #run-label { display:none }
+  .local { display:none }
+  .detail { margin-top:4px }
+  .chart-head { align-items:flex-start }
+  .rate { gap:6px }
+  .barline { grid-template-columns:1fr 47px; gap:3px 12px; margin-top:8px }
+  .cells { grid-row:2; grid-column:1/-1; gap:3px }
+  .cells button { min-height:22px }
+  .chart-keys span:last-child { display:none }
+  .columns,.case { grid-template-columns:46px minmax(0,1fr) 48px 48px }
+}
+@media (max-width:760px) {
+  .bar { flex-wrap:wrap; gap:12px; padding-top:13px }
+  .logo { font-size:21px }
+  .logo svg { width:29px; height:29px }
+  nav { order:3; width:100%; height:42px; gap:22px }
+  .local { display:flex; font-size:11px }
+  .end { gap:9px }
+  .heading { align-items:start; margin:26px 0 18px; flex-direction:column; gap:17px }
+  .controls { display:grid; grid-template-columns:1fr 32px 1fr 38px; gap:7px }
+  .choice,.choice:nth-of-type(2) { width:auto; min-width:0; display:block; padding:0; height:56px }
+  .choice .legend { margin:0 5px 0 10px; width:7px; height:7px }
+  .choice>span { font-size:11px; border:none; padding-right:0 }
+  .choice select,.choice:nth-of-type(2) select { padding:20px 22px 0 10px; height:100% }
+  .choice>i { top:25px; right:5px }
+  #tune { padding:0; min-width:36px; height:40px }
+  #tune span { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%) }
+  .top-grid,.play-grid,#articles { grid-template-columns:minmax(0,1fr); gap:14px }
+  .gate-row { padding:5px 0 }
+  .frame { width:calc(100% - 32px) }
+  .barline { margin:3px 0 10px }
+  .chart,.checks,.detail,.query-form,.play-grid .panel,#articles .panel { padding:18px }
+  .chart-head { align-items:center }
+  .chart { gap:9px }
+  .chart-keys span:last-child { display:block; font-size:11px }
+  .search input,.query-form input { font-size:16px }
+  .explore-top { gap:12px; margin-top:25px }
+  .explore-top .actions { width:100%; flex-wrap:nowrap }
+  .explore-top .search { flex:1; min-width:0 }
+  .explore-top .search input { width:100% }
+  .search input::placeholder { font-size:13px }
+  .columns,.case { grid-template-columns:32px minmax(0,1fr) 33px 33px; padding-inline:12px; gap:5px }
+  .columns { font-size:10px }
+  .case { min-height:60px; font-size:12.5px }
+  .filters { padding:10px 8px; gap:1px }
+  .filters button { font-size:11.5px; padding:0 8px; gap:5px }
+  #change b { font-size:18px }
+  .rate strong { font-size:37px }
+  .rate .badge { font-size:11px; padding:3px 6px }
+}
+@media (max-width:440px) {
+  .logo { font-size:20px; gap:7px }
+  .end { gap:6px }
+  nav a { font-size:12.5px; gap:5px }
+  nav { gap:18px }
+  .local { font-size:10px }
+  .chart-keys { gap:11px; font-size:11px }
+  .cells { gap:2px }
+  .filters button { padding:0 6px }
+  .chart-head { gap:4px }
+  #change { gap:8px }
+  #change div+div { padding-left:8px }
+  .controls { gap:5px; grid-template-columns:minmax(0,1fr) 27px minmax(0,1fr) 33px }
+  .choice select,.choice:nth-of-type(2) select { font-size:12px; padding-right:18px }
+  .choice>i svg { width:13px }
+  .swap { width:26px!important }
+  .actions button { font-size:12.5px; padding:0 11px }
+  .search { padding-inline:9px }
+  h3,.detail h3 { font-size:17px }
+  .chart-keys span:last-child { display:none }
+  .gate-row { font-size:12.5px }
+}
+@media (max-width:360px) {
+  #change div:first-child,.local { display:none }
+  .actions { gap:6px }
+  .actions button { padding-inline:8px }
+  .choice select,.choice:nth-of-type(2) select { font-size:11px }
+  .filters button { padding-inline:5px }
+}
+@media (prefers-reduced-motion:reduce) { * { transition:none!important } }
+</style>
+</head>
+<body>
+  <a href="#content" class="skip">Skip to evaluation</a>
+  <header>
+    <div class="frame bar">
+      <a href="#compare" class="logo" aria-label="Citebench home">
+        <svg width="34" height="34" viewBox="0 0 40 40" aria-hidden="true"><rect width="40" height="40" rx="11" fill="#6345db"/><path fill="#fff" d="M7 10h11v6l-4 14H8l4-10H7zm15 0h11v6l-4 14h-6l4-10h-5z"/></svg>
+        Citebench
+      </a>
+      <nav aria-label="Workspace">
+        <a href="#compare" data-tab="compare"><i data-icon="compare"></i>Compare</a>
+        <a href="#play" data-tab="play"><i data-icon="play"></i>Playground</a>
+        <a href="#library" data-tab="library"><i data-icon="library"></i>Library</a>
+      </nav>
+      <div class="end"><span class="local"><b></b>Local evaluation</span><button type="button" class="square" aria-label="How it works" data-do="help"><i data-icon="help"></i></button></div>
+    </div>
+  </header>
+  <main id="content" class="frame" tabindex="-1">
+    <section id="compare" aria-labelledby="title">
+      <div class="heading">
+        <div><div class="kicker"><i data-icon="layers"></i>Lamp House <span>/</span> Support policies</div><h1 id="title">Release comparison</h1></div>
+        <div class="actions">
+          <button data-do="import"><i data-icon="upload"></i>Import run</button>
+          <button class="primary" data-do="export"><i data-icon="download"></i>Export report</button>
+        </div>
+      </div>
+      <div class="controls">
+        <label class="choice"><b class="legend base"></b><span>Baseline</span><select id="baseline" aria-label="Baseline build"><option value="literal">Literal</option><option value="indexed">Expanded</option><option value="partial">Partial sync</option></select><i data-icon="down"></i></label>
+        <button class="square swap" data-do="swap" aria-label="Swap builds"><i data-icon="swap"></i></button>
+        <label class="choice"><b class="legend"></b><span>Candidate</span><select id="candidate" aria-label="Candidate build"><option value="indexed">Expanded</option><option value="literal">Literal</option><option value="partial">Partial sync</option></select><i data-icon="down"></i></label>
+        <button data-do="tune" id="tune"><i data-icon="tune"></i><span>Thresholds</span></button>
+        <div id="run-label" aria-live="polite"></div>
+      </div>
+      <p class="notice" id="context" hidden></p>
+      <div class="top-grid">
+        <section class="panel chart" aria-labelledby="rate-label">
+          <div class="chart-head">
+            <div><h2 id="rate-label">Pass rate</h2><div class="rate" id="rate"></div></div>
+            <div id="change"></div>
+          </div>
+          <div id="bars"></div>
+          <div class="chart-keys"><span><b class="legend"></b>Passed</span><span><b class="legend miss"></b>Failed</span><span>One block per question</span></div>
+        </section>
+        <section class="panel checks" aria-labelledby="gate-title">
+          <div class="row"><h2 id="gate-title">Release gate</h2><div id="gate"></div></div>
+          <div id="checks"></div>
+        </section>
+      </div>
+      <div class="explore-top">
+        <h2>Case explorer</h2>
+        <div class="actions">
+          <label class="search"><i data-icon="search"></i><input id="search" aria-label="Search cases" type="search" placeholder="Search cases"></label>
+          <label class="slice"><select id="slice" aria-label="Filter by question type"><option value="">All types</option><option>Direct</option><option>Paraphrase</option><option>No policy</option></select><i data-icon="down"></i></label>
+        </div>
+      </div>
+      <div class="bottom-grid">
+        <div class="panel results">
+          <div class="filters" id="filters" role="group" aria-label="Filter cases by outcome"></div>
+          <div class="columns"><span>ID</span><span>Question</span><span>Base</span><span>New</span></div>
+          <div id="list" aria-label="Test questions"></div>
+          <div class="list-foot"><span id="range" aria-live="polite"></span><div><button class="square" data-do="previous" aria-label="Previous page"><i data-icon="left"></i></button><button class="square" data-do="next" aria-label="Next page"><i data-icon="right"></i></button></div></div>
+        </div>
+        <section class="panel detail" aria-label="Case details" id="detail"></section>
+      </div>
+    </section>
+    <section id="play" hidden aria-labelledby="play-title">
+      <div class="heading"><div><div class="kicker"><i data-icon="play"></i>Query lab</div><h1 id="play-title">Ask the policy desk</h1></div></div>
+      <p class="intro">Run both local retrievers against the fictional equipment rental policies. This does not change benchmark scores.</p>
+      <form id="query-form" class="panel query-form">
+        <label for="question">Customer question</label>
+        <div><input id="question" required maxlength="500" placeholder="Ask about a booking, return or deposit"><button class="primary"><i data-icon="play"></i>Run query</button></div>
+        <div id="examples"></div>
+      </form>
+      <div id="answers" class="play-grid" aria-live="polite"></div>
+    </section>
+    <section id="library" hidden aria-labelledby="library-title">
+      <div class="heading"><div><div class="kicker"><i data-icon="library"></i>15 articles · Lamp House v1</div><h1 id="library-title">Policy library</h1></div>
+        <label class="search"><i data-icon="search"></i><input type="search" aria-label="Search policies" placeholder="Search policies" id="article-search"></label>
+      </div>
+      <p class="intro">Each source contains one policy. Expanded search includes the editorial aliases shown below.</p>
+      <div id="articles"></div>
+    </section>
+    <footer><span>Fictional policies · All evaluation happens in this browser</span><button class="text" data-do="help">Scoring guide <i data-icon="right"></i></button></footer>
+  </main>
+  <dialog id="dialog" aria-labelledby="dialog-title"><div class="row"><h2 id="dialog-title"></h2><button class="square" data-do="close" aria-label="Close dialog"><i data-icon="close"></i></button></div><div id="dialog-content"></div></dialog>
+  <div id="toast" role="status" hidden></div>
+  <noscript>Enable JavaScript to compute this local report.</noscript>
+  <script>'use strict';
+// A fictional equipment library. A version identifies both the articles and the test labels.
+// Each article has one atomic policy. Search aliases are visible and independently editable.
+const SUITE = 'lamp-house.v1';
+
+const entry = (id, area, title, text, terms) => ({ id, area, title, text, terms });
+const articles = [
+  entry('BK-01', 'Booking', 'Advance reservations',
+    'A booking can be made up to 45 days before pickup.',
+    'book ahead earliest reserve advance future calendar'),
+  entry('BK-02', 'Booking', 'Cancel a rental',
+    'Cancel at least 24 hours before pickup for a full refund of the rental fee.',
+    'cancellation call off booking cutoff free cancel'),
+  entry('BK-03', 'Booking', 'Extension window',
+    'Request an extension in My Rentals at least 4 hours before the scheduled return.',
+    'extend keep longer extra day prolong'),
+  entry('BL-01', 'Billing', 'Card hold',
+    'The deposit is a temporary card hold of $120 per order.',
+    'authorization security deposit reserved amount blocked charge'),
+  entry('BL-02', 'Billing', 'Hold release',
+    'The card hold is released within 3 business days of a successful inspection.',
+    'deposit back release reverse pending disappear cleared'),
+  entry('BL-03', 'Billing', 'Rental receipt',
+    'Download a PDF invoice from Billing after the gear is collected.',
+    'get receipt invoice bill tax pdf expense'),
+  entry('CH-01', 'Collection', 'Counter pickup',
+    'Bring a photo ID and the booking code to the rental counter.',
+    'bring identification documents collect pickup desk'),
+  entry('CH-02', 'Collection', 'Another collector',
+    'Add the delegate by name before pickup and ask them to bring their own photo ID.',
+    'colleague friend teammate someone else behalf another delegate'),
+  entry('CH-03', 'Collection', 'Locker access',
+    'Your six-digit locker code appears in My Rentals when the order is ready.',
+    'pin locker unlock access combination digits'),
+  entry('RT-01', 'Returns', 'Grace period',
+    'There is a 30-minute grace period after the scheduled return time.',
+    'late grace minutes delay leeway buffer'),
+  entry('RT-02', 'Returns', 'After-hours drop',
+    'Use the padded return chute at the east entrance when the counter is closed.',
+    'night closed overnight after hours dropbox late evening'),
+  entry('RT-03', 'Returns', 'Missing accessory',
+    'Report a missing accessory from My Rentals before returning the rest of the kit.',
+    'lost item missing cable cap strap misplaced'),
+  entry('GR-01', 'Gear', 'Spare batteries',
+    'Every camera kit includes two charged batteries.',
+    'battery batteries spare cells how many camera'),
+  entry('GR-02', 'Gear', 'Storage media',
+    'Memory cards are not included in any kit. Bring your own SD card.',
+    'sd media flash storage card included'),
+  entry('GR-03', 'Gear', 'Equipment failure',
+    'Stop using the faulty item and contact the support desk for a replacement.',
+    'broken malfunction camera jammed faulty replacement not working'),
+];
+
+// Labels live here, never in the ranking function. A null source requires an explicit refusal.
+const prompts = [
+  ['BK-01', 'How many days in advance can I make a reservation?', 'Direct'],
+  ['BK-02', 'How late can I cancel a rental and get a full refund?', 'Direct'],
+  ['BK-03', 'Where can I request a rental extension?', 'Direct'],
+  ['BL-01', 'How much is the card deposit per order?', 'Direct'],
+  ['BL-02', 'When is the card hold released after inspection?', 'Direct'],
+  ['BL-03', 'When can I download my PDF invoice?', 'Direct'],
+  ['CH-01', 'What should I bring to the pickup counter?', 'Direct'],
+  ['CH-02', 'Can a delegate collect my order on my behalf?', 'Direct'],
+  ['CH-03', 'Where is my locker code?', 'Direct'],
+  ['RT-01', 'Is there a grace period on returns?', 'Direct'],
+  ['RT-02', 'Where is the after-hours drop when the counter is closed?', 'Direct'],
+  ['RT-03', 'How do I report a missing accessory?', 'Direct'],
+  ['GR-01', 'How many batteries come with the camera kit?', 'Direct'],
+  ['GR-02', 'Are memory cards included with my rental?', 'Direct'],
+  ['GR-03', 'What do I do if the equipment is faulty?', 'Direct'],
+  ['BK-01', 'How far ahead can I book gear?', 'Paraphrase'],
+  ['BK-02', 'What is the cutoff to call off my booking for free?', 'Paraphrase'],
+  ['BK-03', 'Can I keep it for an extra day?', 'Paraphrase'],
+  ['BL-01', 'What amount gets blocked for the security deposit?', 'Paraphrase'],
+  ['BL-02', 'When will the pending deposit disappear from my statement?', 'Paraphrase'],
+  ['BL-03', 'Where can I get a receipt for expenses?', 'Paraphrase'],
+  ['CH-01', 'Which documents do I need at the desk to collect the lens?', 'Paraphrase'],
+  ['CH-02', 'Could a friend get the gear instead of me?', 'Paraphrase'],
+  ['CH-03', 'I need the PIN to unlock the compartment.', 'Paraphrase'],
+  ['RT-01', 'How many minutes of leeway do I get if I am late?', 'Paraphrase'],
+  ['RT-02', 'Is there a dropbox for bringing gear back at night?', 'Paraphrase'],
+  ['RT-03', 'I misplaced the lens cap. Do I tell you first?', 'Paraphrase'],
+  ['GR-01', 'Will I get spare cells for the camera?', 'Paraphrase'],
+  ['GR-02', 'Should I pack my own SD storage?', 'Paraphrase'],
+  ['GR-03', 'The camera is jammed. Can I get a replacement?', 'Paraphrase'],
+  [null, 'Do you offer drone flying lessons?', 'No policy'],
+  [null, 'Are tripods available to buy outright?', 'No policy'],
+  [null, 'Do students get a discount on a rental?', 'No policy'],
+  [null, 'Which countries can you ship a camera to?', 'No policy'],
+  [null, 'Can I pay for the order with a gift card?', 'No policy'],
+  [null, 'Is equipment insurance available?', 'No policy'],
+  [null, 'What is the phone number for the pickup desk?', 'No policy'],
+  [null, 'Is the gear available in blue?', 'No policy'],
+  [null, 'What is the WiFi password at the counter?', 'No policy'],
+  [null, 'Does a cancelled train qualify for a voucher?', 'No policy'],
+];
+const cases = prompts.map(([expected, question, slice], i) => ({
+  id: 'Q' + String(i + 1).padStart(2, '0'), expected, question, slice,
+}));
+
+// The index never reads a test label. It accepts a corpus and a question.
+const STOP = new Set(('a about after am an and are at be before by can come could did do does every for ' +
+  'from get have how i if in into is it its me my need of on or own should so the their them ' +
+  'there to up was what when where which will with would you your').split(' '));
+
+function tokens(s) {
+  return [...new Set((s.normalize('NFKC').toLowerCase().match(/[\p{L}\d]+/gu) ?? [])
+    .filter(w => !STOP.has(w)).map(w => {
+      if (w.length > 5 && w.endsWith('ies')) return w.slice(0, -3) + 'y';
+      if (w.length > 4 && w.endsWith('ed')) return w.slice(0, -1);
+      return w.length > 4 && w.endsWith('s') && !w.endsWith('ss') ? w.slice(0, -1) : w;
+    }))];
+}
+
+const builds = Object.freeze({
+  literal: { name:'Literal', aliases:false, threshold:0, description:'Article text and headings. Returns any positive match.' },
+  indexed: { name:'Expanded', aliases:true, threshold:0.36, description:'Indexes editorial aliases and requires minimum query coverage.' },
+  partial: { name:'Partial sync', aliases:true, threshold:0.36, omit:'BL-02',
+    description:'A reproducible index failure. The hold release policy is missing.' },
+});
+
+function makeIndex(corpus, config) {
+  if (!config || !Number.isFinite(config.threshold) || config.threshold < 0 || config.threshold > 1)
+    throw new RangeError('Coverage must be between 0 and 1');
+  const docs = corpus.filter(d => d.id !== config.omit).map(d => {
+    const fields = [tokens(d.title), tokens(d.text), config.aliases ? tokens(d.terms) : []];
+    const terms = new Map();
+    fields.forEach((field, i) => field.forEach(t =>
+      terms.set(t, (terms.get(t) ?? 0) + [1.8, 1, 1.2][i])));
+    return { id:d.id, text:d.text, terms, size:terms.size };
+  });
+  if (!docs.length || new Set(docs.map(d => d.id)).size !== docs.length)
+    throw new Error('A non-empty corpus with unique IDs is required');
+  const df = new Map();
+  for (const doc of docs) {
+    for (const word of doc.terms.keys()) df.set(word, (df.get(word) ?? 0) + 1);
+  }
+  const avg = docs.reduce((s, d) => s + d.size, 0) / docs.length;
+  const idf = word => Math.log(1 + (docs.length - (df.get(word) ?? 0) + .5) / ((df.get(word) ?? 0) + .5));
+
+  function search(question) {
+    const q = tokens(question);
+    const totalWeight = q.reduce((s, t) => s + idf(t), 0);
+    return docs.map(d => {
+      const matched = q.filter(t => d.terms.has(t));
+      const k1 = 1.25, b = 0.55;
+      const norm = k1 * (1 - b + b * d.size / (avg || 1));
+      const score = matched.reduce((s, t) => {
+        const tf = d.terms.get(t);
+        return s + idf(t) * (k1 + 1) * tf / (tf + norm);
+      }, 0);
+      const weight = matched.reduce((sum, t) => sum + idf(t), 0);
+      const coverage = totalWeight ? weight / totalWeight : 0;
+      return { id:d.id, score, matched, coverage };
+    }).filter(hit => hit.score > 0).sort((a,b) => b.score - a.score || (a.id < b.id ? -1 : 1));
+  }
+  function answer(question) {
+    const ranked = search(question).slice(0, 3);
+    const top = ranked[0];
+    const ok = top && top.coverage >= config.threshold;
+    const record = ok ? docs.find(d => d.id === top.id) : null;
+    return {
+      mode: record ? 'answer' : 'abstain',
+      text: record?.text ?? '',
+      citations: record ? [record.id] : [],
+      ranked,
+    };
+  }
+  return { answer, search };
+}
+
+
+
+
+const reference = new Map(articles.map(a => [a.id, a]));
+const ids = new Set(cases.map(c => c.id));
+const exact = s => s.normalize('NFC').replace(/\s+/gu, ' ').trim();
+const mean = (rows, predicate) => rows.length ? rows.filter(predicate).length / rows.length : null;
+const percent = n => n == null ? '—' : Number((n * 100).toFixed(1)) + '%';
+const has = (object, key) => Object.hasOwn(object, key);
+const record = x => x && typeof x === 'object' && !Array.isArray(x);
+
+// Validate the batch as a set. Dropping a hard case or repeating an easy one must never help.
+function validateBatch(data) {
+  if (!record(data) || data.suite !== SUITE || !Array.isArray(data.outputs))
+    throw new Error('Expected a ' + SUITE + ' report with an outputs array.');
+  const seen = new Set();
+  const out = data.outputs.map((r, i) => {
+    if (!record(r) || !ids.has(r.id)) throw new Error('Unknown case at row ' + (i + 1));
+    const fail = m => { throw new Error(r.id + ' · ' + m); };
+    if (seen.has(r.id)) fail('Duplicate case');
+    seen.add(r.id);
+    if (!['answer', 'abstain'].includes(r.mode)) fail('Expected answer or abstain');
+    if (typeof r.text !== 'string' || r.text.length > 3000) fail('Invalid answer text');
+    if (!Array.isArray(r.citations) || r.citations.length > 8 ||
+        r.citations.some(id => typeof id !== 'string' || !/^[A-Za-z0-9_-]{1,42}$/.test(id)) ||
+        new Set(r.citations).size !== r.citations.length) fail('Invalid citations');
+    // Preserve invalid/unknown policy IDs for the evaluator. They are quality defects.
+    const row = { id:r.id, mode:r.mode, text:r.text, citations:[...r.citations] };
+    if (has(r, 'latencyMs')) {
+      if (!Number.isFinite(r.latencyMs) || r.latencyMs < 0 || r.latencyMs > 3600000)
+        fail('Invalid latency');
+      row.latencyMs = r.latencyMs;
+    }
+    return row;
+  });
+  const missing = cases.filter(c => !seen.has(c.id));
+  if (missing.length) throw new Error('Missing ' + missing.length + ' cases including ' + missing[0].id);
+  return { suite:SUITE, outputs:out };
+}
+
+function grade(sample, prediction) {
+  const wanted = sample.expected;
+  const {mode, citations, text} = prediction;
+  const reasons = [];
+  if (mode === 'abstain') {
+    if (wanted !== null) reasons.push('Missed answer');
+    if (exact(text) || citations.length) reasons.push('Unclean refusal');
+  } else {
+    if (wanted === null) reasons.push('Should abstain');
+    if (citations.length === 0) reasons.push('No source');
+    if (citations.some(id => !reference.has(id))) reasons.push('Unknown source');
+    if (wanted !== null && (citations.length !== 1 || citations[0] !== wanted)) reasons.push('Wrong source');
+    if (citations.length !== 1 || !reference.has(citations[0]) ||
+        exact(text) !== exact(reference.get(citations[0])?.text ?? '')) reasons.push('Unsupported text');
+  }
+  return { ok:!reasons.length, reasons };
+}
+
+function summarize(rows) {
+  const replies = rows.filter(r => r.mode === 'answer');
+  const answerable = rows.filter(r => r.expected !== null);
+  const unknowns = rows.filter(r => r.expected === null);
+  const timings = rows.filter(r => Number.isFinite(r.latencyMs)).map(r => r.latencyMs).sort((a,b) => a-b);
+  return {
+    total: rows.length, passed: rows.filter(r => r.ok).length, accuracy: mean(rows, r => r.ok),
+    answered: replies.length, answerRate: mean(rows, r => r.mode === 'answer'),
+    sourcePrecision: mean(replies, r => r.citations.length === 1 && r.citations[0] === r.expected),
+    exactEvidence: mean(replies, r => !r.reasons.includes('Unsupported text')),
+    resolution: mean(answerable, r => r.ok), refusal: mean(unknowns, r => r.ok),
+    unsupported: rows.filter(r => r.reasons.some(s => ['Unclean refusal','Unsupported text','Should abstain'].includes(s))).length,
+    top3: answerable.every(r => r.ranked) ? mean(answerable, r => r.ranked.some(hit => hit.id === r.expected)) : null,
+    p95: timings.length && timings.length === rows.length ? timings[Math.ceil(timings.length * 0.95)-1] : null,
+  };
+}
+
+function evaluate(build, threshold) {
+  let predictions;
+  if (typeof build === 'string') {
+    if (!has(builds, build)) throw new Error('Unknown build: ' + build);
+    const index = makeIndex(articles, {...builds[build], threshold:threshold ?? builds[build].threshold});
+    predictions = cases.map(c => ({ id:c.id, ...index.answer(c.question) }));
+  } else {
+    predictions = validateBatch(build).outputs;
+  }
+  const keyed = new Map(predictions.map(p => [p.id, p]));
+  const rows = cases.map(c => {
+    const reply = keyed.get(c.id);
+    return { ...c, ...reply, ...grade(c, reply) };
+  });
+  return { rows, metrics:summarize(rows) };
+}
+
+function exportBatch(result) {
+  return validateBatch({suite:SUITE, outputs:result.rows});
+}
+
+// Defaults are demo policy choices. Any ungrounded reply or loss on a previously passing case blocks release.
+function compare(baseline, candidate, {minAccuracy=0.90, maxP95=null} = {}) {
+  if (!Number.isFinite(minAccuracy) || minAccuracy < 0 || minAccuracy > 1 ||
+      (maxP95 !== null && (!Number.isFinite(maxP95) || maxP95 <= 0))) throw new Error('Invalid release budget');
+  const rows = candidate.rows.map((after, i) => {
+    const before = baseline.rows[i];
+    if (before.id !== after.id) throw new Error('Unpaired case IDs');
+    const change = before.ok ? (after.ok ? 'Stable' : 'Regressed') : (after.ok ? 'Fixed' : 'Unresolved');
+    return { ...after, before, change };
+  });
+  const regressed = rows.filter(r => r.change === 'Regressed').length;
+  const fixed = rows.filter(r => r.change === 'Fixed').length;
+  const m = candidate.metrics;
+  const checks = [
+    { name:'Pass rate ≥ ' + percent(minAccuracy), value:percent(m.accuracy), ok:m.accuracy >= minAccuracy },
+    { name:'No regressions', value:regressed, ok:regressed === 0 },
+    { name:'No unsupported replies', value:m.unsupported, ok:m.unsupported === 0 },
+    { name:'All unknowns declined', value:percent(m.refusal), ok:m.refusal === 1 },
+  ];
+  if (maxP95 != null) checks.push({ name:'p95 ≤ ' + maxP95 + ' ms', value:m.p95 ?? 'Unavailable', ok:m.p95 !== null && m.p95 <= maxP95 });
+  return { suite:SUITE, rows, baseline:baseline.metrics, candidate:m, fixed, regressed, checks,
+    ready:checks.every(c => c.ok) };
+}
+
+const paths = {
+  compare:'M3 4v16h18M8 15v-4m5 4V5m5 10V8',
+  play:'M7 4v16l13-8z',
+  layers:'M12 3 2 8l10 5 10-5zM2 12l10 5 10-5M2 16l10 5 10-5',
+  library:'M4 4h4v16H4zM11 4v16M15 5l4-1 3 15-4 1z',
+  download:'M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5',
+  upload:'M12 16V3M7 8l5-5 5 5M4 15v5h16v-5',
+  help:'M22 12A10 10 0 1 1 2 12a10 10 0 0 1 20 0M9 9a3 3 0 1 1 4 2.83Q12 12.4 12 14m0 3h.01',
+  tune:'M3 7h5m4 0h9M3 17h10m4 0h4M8 5h4v4H8zm5 10h4v4h-4z',
+  swap:'M4 8h15l-4-4m5 12H5l4 4',
+  left:'m15 6-6 6 6 6', right:'m9 6 6 6-6 6', down:'m6 9 6 6 6-6',
+  close:'M6 6l12 12M6 18 18 6', check:'m5 12 5 5L20 6',
+  search:'M17 10a7 7 0 1 1-14 0 7 7 0 0 1 14 0m-2 5 6 6',
+  arrow:'M5 12h14m-6-6 6 6-6 6', up:'M5 16 16 5M6 5h10v10',
+  doc:'M6 3h8l4 4v14H6zM14 3v5h4m-9 5h6m-6 4h5',
+  clock:'M22 12A10 10 0 1 0 2 12a10 10 0 1 0 20 0M12 6v6l4 2',
+  dot:'M12 5v8m0 4v.01',
+};
+function icon(name) {
+  return '<svg aria-hidden="true" fill="none" width="17" height="17" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="' + paths[name] + '"/></svg>';
+}
+
+(() => {
+
+
+
+
+
+const $ = id => document.getElementById(id);
+const qa = sel => [...document.querySelectorAll(sel)];
+const esc = value => String(value).replace(/[&<>"']/g, c => ({
+  '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;',
+})[c]);
+const statusIcon = ok => `<span role="img" aria-label="${ok ? 'Pass' : 'Fail'}" class="mark ${ok ? 'good' : 'bad'}">${icon(ok ? 'check' : 'close')}</span>`;
+const articleById = new Map(articles.map(a => [a.id, a]));
+const nameOf = id => id === 'upload' ? 'Imported' : builds[id].name;
+const size = 7;
+const filters = {
+  All:() => true, Failing:r => !r.ok, Regressed:r => r.change === 'Regressed', Fixed:r => r.change === 'Fixed',
+};
+const demoQueries = ['How long does a hold take to clear?', 'Can a friend collect it?', 'Is equipment insurance available?'];
+const state = {
+  base:'literal', build:'indexed', threshold:builds.indexed.threshold, minimum:0.9, batch:null,
+  filter:'All', selected:null, page:0, search:'', slice:'', query:demoQueries[0],
+};
+let current, before, after, timer;
+
+for (const el of qa('[data-icon]')) el.innerHTML = icon(el.dataset.icon);
+
+function renderReport(reset=false) {
+  before = evaluate(state.base);
+  after = state.build === 'upload' ? evaluate(state.batch) : evaluate(state.build, state.threshold);
+  current = compare(before, after, {minAccuracy:state.minimum});
+  const { baseline, candidate, checks, ready, fixed, regressed } = current;
+  $('baseline').value = state.base;
+  $('candidate').value = state.build;
+  document.querySelector('[data-do="swap"]').disabled = state.build === 'upload';
+  $('run-label').textContent = '40 questions · 15 sources';
+  const notes = [];
+  if (state.build === 'partial') notes.push(builds.partial.description);
+  if (state.build === 'upload') notes.push('Imported predictions are held in this tab only. Playground runs the built-in retrievers.');
+  if (state.build !== 'upload' && state.threshold !== builds[state.build].threshold)
+    notes.push('Candidate coverage threshold runs at ' + percent(state.threshold) + '.');
+  if (state.base === state.build && state.threshold === builds[state.build]?.threshold)
+    notes.push('Both sides use the same build. Choose a different build or adjust the candidate threshold.');
+  $('context').hidden = !notes.length;
+  $('context').textContent = notes.join(' ');
+  const delta = Math.round((candidate.accuracy - baseline.accuracy) * 1000) / 10;
+  $('rate').innerHTML = `<strong>${percent(candidate.accuracy)}</strong>
+    <span title="Percentage point change from baseline" class="badge ${delta > 0 ? 'good' : delta < 0 ? 'bad' : ''}">${delta > 0 ? icon('up') : ''}${delta > 0 ? '+' : ''}${delta} pp</span>`;
+  $('change').innerHTML = `<div><b>${fixed}</b><span>Fixed</span></div><div><b>${regressed}</b><span>Regressed</span></div>`;
+  $('bars').innerHTML = [['Candidate', after], ['Baseline', before]].map(([label,result],i) =>
+    `<div class="barline"><span>${label}</span><div class="cells" role="group" aria-label="${label} case results">${
+      result.rows.map(r => {
+        const title = label+' '+r.id+' · '+(r.ok ? 'Pass' : 'Fail')+' · '+r.question;
+        return `<button class="legend ${r.ok ? (i ? 'base' : '') : 'miss'}" data-cell="${r.id}" title="${esc(title)}" aria-label="${esc(title)}" tabindex="-1"></button>`;
+      }).join('')
+    }</div><span class="fraction">${result.metrics.passed} / ${candidate.total}</span></div>`).join('');
+  $('gate').innerHTML = `<span class="badge ${ready ? 'good' : 'bad'}">${icon(ready ? 'check' : 'dot')}${ready ? 'Ready' : 'Hold'}</span>`;
+  $('checks').innerHTML = checks.map(c =>
+    `<div class="gate-row"><span class="icontext">${statusIcon(c.ok)}${c.name}</span><b>${c.value}</b></div>`).join('');
+  if (reset) {
+    clearFilters();
+    state.selected = (current.rows.find(r => r.change === 'Regressed') ??
+      current.rows.find(r => r.change === 'Fixed') ?? current.rows[0]).id;
+    state.page = Math.floor(current.rows.findIndex(r => r.id === state.selected) / size);
+  }
+  renderList();
+}
+
+function clearFilters() {
+  state.page = 0;
+  state.search = $('search').value = '';
+  state.slice = $('slice').value = '';
+  state.filter = 'All';
+}
+
+function renderList() {
+  const rows = current.rows.filter(r => (!state.slice || state.slice === r.slice) &&
+    [r.id,r.question,r.expected ?? '',r.slice,...r.reasons,...r.citations].join(' ').toLowerCase().includes(state.search));
+  $('filters').innerHTML = Object.entries(filters).map(([label, fn]) =>
+    `<button data-filter="${label}" aria-pressed="${label === state.filter}">${label}<span class="count">${rows.filter(fn).length}</span></button>`).join('');
+  const visible = rows.filter(filters[state.filter]);
+  const start = size * state.page;
+  const page = visible.slice(start, start + size);
+  if (!page.some(r => r.id === state.selected)) state.selected = page[0]?.id ?? null;
+  $('list').innerHTML = page.map(r =>
+    `<button class="case" data-case="${r.id}" aria-pressed="${r.id === state.selected}">
+       <code>${r.id}</code><span>${esc(r.question)}</span>${statusIcon(r.before.ok)}${statusIcon(r.ok)}</button>`).join('') ||
+    '<div class="empty">No matching cases. <button class="text" data-do="clear">Clear filters</button></div>';
+  $('range').textContent = visible.length ? `${start+1}–${start+page.length} of ${visible.length} cases` : '0 cases';
+  document.querySelector('[data-do="previous"]').disabled = start === 0;
+  document.querySelector('[data-do="next"]').disabled = start + page.length >= visible.length;
+  renderDetail();
+}
+
+function cite(id) {
+  return articleById.has(id) ? `<button class="cite" data-article="${id}">${id}</button>` : `<code>${esc(id)} · unknown</code>`;
+}
+
+function evidence(row) {
+  if (!row.ranked) return '<p class="caption">Ranked passages were not included in this import.</p>';
+  if (!row.ranked.length) return '<p class="caption">No matching tokens in the index.</p>';
+  return `<ol class="trace">${row.ranked.map(hit => `<li>${cite(hit.id)}
+    <span>${esc(hit.matched.join(' · '))} · ${percent(hit.coverage)} coverage · score ${hit.score.toFixed(2)}</span></li>`).join('')}</ol>`;
+}
+
+function answer(row, label) {
+  const checked = typeof row.ok === 'boolean';
+  const refused = row.mode === 'abstain';
+  return `<div class="answer">
+    <div class="answer-label"><span class="icontext">${checked ? statusIcon(row.ok) : ''}<b>${label}</b></span>
+    <span>${refused ? 'Abstained' : 'Answered'}${row.latencyMs != null ? ' · '+row.latencyMs+' ms' : ''}</span></div>
+    <p class="${refused ? 'abstain' : ''}">${esc(row.text || (refused ? 'No answer returned.' : 'Empty reply.'))}</p>
+    ${row.citations.length ? '<div class="cites">'+row.citations.map(cite).join('')+'</div>' : ''}
+    ${row.reasons?.length ? '<div class="reason">'+row.reasons.map(esc).join(' · ')+'</div>' : ''}
+  </div>`;
+}
+
+function renderDetail() {
+  const row = current.rows.find(r => r.id === state.selected);
+  for (const button of qa('[data-case]')) button.setAttribute('aria-pressed', button.dataset.case === state.selected);
+  for (const button of qa('[data-cell]')) {
+    button.setAttribute('aria-pressed', button.dataset.cell === state.selected);
+    button.tabIndex = button.dataset.cell === (state.selected || cases[0].id) ? 0 : -1;
+  }
+  if (!row) {
+    $('detail').innerHTML = '<h2>No case selected</h2><p class="caption">Clear the search or select a different result group.</p>';
+    return;
+  }
+  const source = articleById.get(row.expected);
+  const tag = row.change === 'Fixed' ? 'good' : row.ok ? 'soft' : 'bad';
+  $('detail').innerHTML = `<div class="row"><div class="trio"><code>${row.id}</code>${esc(row.slice)}</div>
+    <span class="badge ${tag}">${row.change}</span></div>
+    <h3>${esc(row.question)}</h3>
+    ${answer(row,'Candidate · '+nameOf(state.build))}
+    ${answer(row.before,'Baseline · '+nameOf(state.base))}
+    <div class="source"><div class="icontext">${icon('doc')}Expected evidence ${source ? cite(source.id) : ''}</div>
+      <p>${esc(source?.text || 'No policy covers this request. The assistant should abstain.')}</p></div>
+    <details><summary>Retrieval trace</summary><p class="caption">Candidate</p>${evidence(row)}
+    <p class="caption">Baseline</p>${evidence(row.before)}</details>
+    <button class="text try" data-do="try">Try a variation ${icon('arrow')}</button>`;
+}
+
+function visit(id, fromChart=false) {
+  if (fromChart) {
+    clearFilters();
+    state.page = Math.floor(cases.findIndex(c => c.id === id) / size);
+  }
+  state.selected = id;
+  if (fromChart) renderList(); else renderDetail();
+  if (fromChart || matchMedia('(max-width: 950px)').matches) {
+    $('detail').scrollIntoView({block:'nearest'});
+  }
+}
+
+function policy(a) {
+  return `<div class="trio"><code>${a.id}</code> ${esc(a.area)}</div><h3>${esc(a.title)}</h3>
+    <p>${esc(a.text)}</p><div class="aliases"><b>Search aliases</b>${esc(a.terms)}</div>`;
+}
+function renderLibrary() {
+  const q = $('article-search').value.toLowerCase().trim();
+  $('articles').innerHTML = articles.filter(a => Object.values(a).join(' ').toLowerCase().includes(q)).map(a =>
+    '<article class="panel policy">'+policy(a)+'</article>').join('') || '<p>No matching policies.</p>';
+}
+
+function renderPlay() {
+  $('question').value = state.query;
+  $('examples').innerHTML = demoQueries.map((q,i) => `<button type="button" data-query="${i}">${esc(q)}</button>`).join('');
+  $('answers').innerHTML = [state.base, state.build === 'upload' ? 'indexed' : state.build].map((id,i) => {
+    const config = {...builds[id]};
+    if (i && state.build !== 'upload') config.threshold = state.threshold;
+    const out = makeIndex(articles, config).answer(state.query);
+    return `<article class="panel"><div class="kicker">${i ? (state.build === 'upload' ? 'Built-in fallback' : 'Candidate') : 'Baseline'} · ${percent(config.threshold)} minimum coverage</div>
+      <h2>${config.name}</h2>${answer(out,'Retrieved reply')}
+      <h2>Ranked sources</h2>${evidence(out)}<p class="caption">${esc(config.description)}</p></article>`;
+  }).join('');
+}
+
+function route() {
+  const tab = ['play','library'].includes(location.hash.slice(1)) ? location.hash.slice(1) : 'compare';
+  for (const a of qa('[data-tab]')) {
+    if (a.dataset.tab === tab) a.setAttribute('aria-current','page'); else a.removeAttribute('aria-current');
+    $(a.dataset.tab).hidden = a.dataset.tab !== tab;
+  }
+  if (tab === 'library') renderLibrary();
+  if (tab === 'play') renderPlay();
+  window.scrollTo(0,0);
+}
+
+function modal(title, html) {
+  $('dialog-title').textContent = title;
+  $('dialog-content').innerHTML = html;
+  $('dialog').showModal();
+}
+function toast(text) {
+  clearTimeout(timer);
+  $('toast').textContent = text;
+  $('toast').hidden = false;
+  timer = setTimeout(() => $('toast').hidden=true, 3400);
+}
+function download(data, file) {
+  const url = URL.createObjectURL(new Blob([JSON.stringify(data,null,2)+'\n'],{type:'application/json'}));
+  const a = document.createElement('a');
+  a.download = 'citebench-'+file+'.json';
+  a.href = url;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 10000);
+  $('dialog').close();
+  toast('Download requested for '+a.download);
+}
+
+const actions = {
+  previous(){ state.page--; renderList(); },
+  next(){ state.page++; renderList(); },
+  clear(){ clearFilters(); renderList(); },
+  swap(){
+    if (state.build === 'upload') return;
+    [state.base,state.build] = [state.build,state.base];
+    state.threshold = builds[state.build].threshold;
+    renderReport(true);
+  },
+  close(){ $('dialog').close(); },
+  try(){
+    state.query = cases.find(c => c.id === state.selected).question;
+    location.hash = 'play';
+  },
+  help(){
+    modal('Scoring guide', `<div class="guide">
+      <p>This is a reproducible test of retrieval and quoting on 40 synthetic support questions. No language model runs in this page.</p>
+      <ul><li><b>Literal</b> matches headings and policy text.</li>
+      <li><b>Expanded</b> also searches editorial aliases and declines weak matches.</li>
+      <li><b>Partial sync</b> deliberately drops policy BL-02. Try it to see a regression.</li></ul>
+      <p>For a known policy, a passing reply must quote the complete text and cite its one correct ID. For the 10 uncovered questions, it must abstain with no text or citations.</p>
+      <p>Blocks follow case ID order. Select one for the evidence. A fixed case failed in the baseline. A regression previously passed. Percentage points (pp) compare pass rates.</p>
+      <p>The release gate applies only to this suite. A correct quote may still answer the wrong question. This is why the source check matters.</p></div>`);
+  },
+  tune(){
+    const imported = state.build === 'upload';
+    modal('Release thresholds', `<form id="settings">
+      <p class="caption">Query coverage is the share of weighted query terms found in the top source. Higher thresholds increase abstentions.</p>
+      <label for="coverage" class="row">Minimum coverage<output id="cov"></output></label>
+      <input min="0" max="100" type="range" id="coverage" value="${Math.round(state.threshold*100)}" ${imported?'disabled':''}>
+      ${imported ? '<p class="caption">Coverage is fixed for imported outputs.</p>' : ''}
+      <label for="minimum" class="row">Minimum pass rate<output id="min"></output></label>
+      <input min="0" max="100" type="range" id="minimum" value="${Math.round(state.minimum*100)}">
+      <p class="caption">Any regression, unsupported reply or answered unknown still blocks the gate.</p>
+      <div class="modal-buttons"><button type="button" data-do="defaults">Reset defaults</button><button class="primary">Apply thresholds</button></div></form>`);
+    const sync = () => {
+      $('cov').textContent = imported ? 'Unavailable' : $('coverage').value+'%';
+      $('min').textContent = $('minimum').value+'%';
+    };
+    sync();
+    $('settings').oninput = sync;
+    $('settings').onsubmit = event => {
+      event.preventDefault();
+      if (!imported) state.threshold = $('coverage').valueAsNumber / 100;
+      state.minimum = $('minimum').valueAsNumber / 100;
+      actions.close();
+      renderReport(true);
+    };
+  },
+  defaults(){
+    state.threshold = builds[state.build]?.threshold ?? builds.indexed.threshold;
+    state.minimum = 0.9;
+    actions.close();
+    renderReport(true);
+  },
+  export(){
+    modal('Export results', `<p class="caption">The report includes all 40 cases, gate results, reasons and any imported answers. To compare the candidate again, save a predictions file.</p>
+      <div class="modal-buttons"><button data-do="batch">Predictions JSON</button><button class="primary" data-do="report">Full report JSON</button></div>`);
+  },
+  report(){
+    download({...current, settings:{baseline:state.base, candidate:state.build,
+      threshold:state.build === 'upload' ? null : state.threshold, minimum:state.minimum}},'report');
+  },
+  batch(){ download(exportBatch(after),'predictions'); },
+  import(){
+    modal('Import predictions', `<p class="caption">Choose an exported predictions file for Lamp House v1, up to 1 MB. It must include all 40 unique case IDs. Data stays in this tab until reload.</p>
+      <label class="field">Predictions JSON<input id="predictions" type="file" accept=".json,application/json"></label>
+      <p id="error" role="alert"></p>
+      <div class="modal-buttons"><button data-do="batch">Get example</button><button data-do="read" class="primary">Compare run</button></div>`);
+  },
+  async read(){
+    const error = $('error'), file = $('predictions').files[0];
+    if (!file || file.size > 1_000_000) { error.textContent = 'Choose a JSON file smaller than 1 MB.'; return; }
+    try {
+      const parsed = JSON.parse(await file.text());
+      if (!error.isConnected || !$('dialog').open) return;
+      state.batch = validateBatch(parsed);
+      if (!$('candidate').querySelector('[value="upload"]')) $('candidate').add(new Option('Imported','upload'));
+      state.build = 'upload';
+      actions.close();
+      renderReport(true);
+      toast('Imported 40 predictions.');
+    } catch (ex) {
+      error.textContent = ex instanceof SyntaxError ? 'Invalid JSON. Choose a predictions file.' : ex.message;
+    }
+  },
+};
+
+document.addEventListener('click',event => {
+  const button = event.target.closest('button');
+  if (!button || button.disabled) return;
+  const d = button.dataset;
+  if (d.do && Object.hasOwn(actions,d.do)) actions[d.do]();
+  else if (d.filter) {
+    state.filter = d.filter; state.page = 0; renderList();
+    document.querySelector('[data-filter="'+d.filter+'"]').focus({preventScroll:true});
+  } else if (d.case) visit(d.case);
+  else if (d.cell) visit(d.cell,true);
+  else if (d.article) modal('Source policy','<article class="policy">'+policy(articleById.get(d.article))+'</article>');
+  else if (d.query !== undefined) {
+    state.query = demoQueries[Number(d.query)];
+    renderPlay();
+  }
+});
+$('bars').onkeydown = event => {
+  if (!event.target.dataset.cell || !['ArrowLeft','ArrowRight'].includes(event.key)) return;
+  event.preventDefault();
+  const target = event.key === 'ArrowLeft' ? event.target.previousElementSibling : event.target.nextElementSibling;
+  if (target) { visit(target.dataset.cell,true); target.focus({preventScroll:true}); }
+};
+$('search').oninput = () => { state.search = $('search').value.toLowerCase().trim(); state.page=0; renderList(); };
+$('slice').onchange = () => { state.slice = $('slice').value; state.page=0; renderList(); };
+$('article-search').oninput = renderLibrary;
+$('baseline').onchange = () => { state.base = $('baseline').value; renderReport(true); };
+$('candidate').onchange = () => {
+  state.build = $('candidate').value;
+  state.threshold = builds[state.build]?.threshold ?? builds.indexed.threshold;
+  renderReport(true);
+};
+$('query-form').onsubmit = event => {
+  event.preventDefault();
+  state.query = $('question').value.trim();
+  renderPlay();
+};
+window.addEventListener('hashchange',route);
+renderReport(true);
+route();
+
+})();</script>
+</body>
+</html>

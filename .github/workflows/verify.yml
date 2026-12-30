@@ -18,6 +18,7 @@ jobs:
         with:
           node-version: ${{ matrix.node }}
       - run: npm test
+      - run: npm run verify
       - run: npm run gate
       - name: Confirm that the missing article blocks release
         run: |
